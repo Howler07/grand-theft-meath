@@ -54,7 +54,7 @@ export class Police {
     for (const seat of [0, 1]) { if (this.officers.length >= 6) break; u.v.doorWorld(seat, _v); const o = g.actors.spawn({ role: 'police', team: 'police', x: _v.x, z: _v.z, heading: u.v.heading, health: 130, skill: 0.55, weapon: armed ? 'pistol' : null, run: 5.2 }); o.unit = u; this.officers.push(o); }
     g.audio.playOneShot('door_open', { position: u.v.pos, volume: 0.7 });
   }
-  canSee(x, z, range) { const p = this.game.player; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d > range) return false; if (d < 6) return true; return !this.game.physics.castRay(x, 1.5, z, dx / d, 0, dz / d, d - 1, GROUPS.qSight); }
+  canSee(x, z, range) { const p = this.game.player; if (this.game.dig?.under) return false; const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d > range) return false; if (d < 6) return true; return !this.game.physics.castRay(x, 1.5, z, dx / d, 0, dz / d, d - 1, GROUPS.qSight); }
 
   update(dt) {
     const g = this.game, p = g.player; if (!p) return; const lvl = this.level; this.fired -= dt;

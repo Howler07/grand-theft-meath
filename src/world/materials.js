@@ -27,11 +27,13 @@ export function createWorldMaterials(T, env) {
           float gBay = texture2D( uNoise, ( floor( gU ) + 0.5 ) * 0.137 ).r; diffuseColor.rgb *= ( 1.0 + ( gBay - 0.5 ) * 0.2 * gFade ) * ( 1.0 - max( gJ.x, gJ.y ) * 0.42 * gFade );`,
     none: '',
   };
-  const ground = (mat, kind = 'none', puddles = 1) => {
+  // where the ground is cut away for the dig site: centre x and z, then sine and cosine of its heading (all zero: nothing is cut)
+  M.dig = { value: new THREE.Vector4(0, 0, 0, 0) }; const CUT = `{ vec2 dq = vGtmW - uDig.xy; if ( dot( uDig.zw, uDig.zw ) > 0.5 && abs( dq.x * uDig.w - dq.y * uDig.z ) < 30.0 && abs( dq.x * uDig.z + dq.y * uDig.w ) < 21.0 ) discard; }`;
+  const ground = (mat, kind = 'none', puddles = 1, cut = false) => {
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uWet = wet; sh.uniforms.uNoise = { value: T.noise.map };
+      sh.uniforms.uWet = wet; sh.uniforms.uNoise = { value: T.noise.map }; sh.uniforms.uDig = M.dig;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGtmW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGtmW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;\nuniform sampler2D uNoise;\nvarying vec2 vGtmW;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;\nuniform sampler2D uNoise;\nuniform vec4 uDig;\nvarying vec2 vGtmW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (cut ? CUT : ''))
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           ${VARY[kind]}
           float gtmPuddle = 0.0, gtmWet = clamp( uWet * 1.4, 0.0, 1.0 );
@@ -46,7 +48,7 @@ export function createWorldMaterials(T, env) {
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           normal = normalize( mix( normal, nonPerturbedNormal, gtmPuddle * gtmWet ) );`);
     };
-    mat.customProgramCacheKey = () => 'gtm-ground-' + kind + puddles;
+    mat.customProgramCacheKey = () => 'gtm-ground-' + kind + puddles + (cut ? 'cut' : '');
     return mat;
   };
   const P = k => !!T[k]?.photo, vary = (k, kind) => P(k) ? kind : 'none';
@@ -57,7 +59,7 @@ export function createWorldMaterials(T, env) {
   M.kerb = ground(std(T.kerb, { side: THREE.DoubleSide }), vary('kerb', 'slab'), 0.2);
   M.gravel = ground(std(T.gravel), vary('gravel', 'slab'), 0.2);
   M.yard = ground(std(T.concrete, { vertexColors: true }), vary('concrete', 'yard'), 0.7);
-  M.green = ground(std(T.grass, { vertexColors: true }), vary('grass', 'grass'), 0);
+  M.green = ground(std(T.grass, { vertexColors: true }), vary('grass', 'grass'), 0, true);
   M.meadow = ground(std(T.meadow, { vertexColors: true }), vary('meadow', 'grass'), 0);
   M.field = ground(std(T.field, { vertexColors: true }), vary('field', 'slab'), 0.3);
   M.wood = ground(std(T.forestFloor), vary('forestFloor', 'slab'), 0.3);
@@ -73,7 +75,7 @@ export function createWorldMaterials(T, env) {
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
         { vec3 wR = inverseTransformDirection( reflect( -geometryViewDir, geometryNormal ), viewMatrix ); radiance *= mix( 0.3, 1.0, smoothstep( 0.03, 0.34, wR.y ) ); }`);
   };
-  M.underlay = new THREE.MeshBasicMaterial({ color: 0x1d2a22 });
+  M.underlay = new THREE.MeshBasicMaterial({ color: 0x1d2a22 }); M.underlay.onBeforeCompile = sh => { sh.uniforms.uDig = M.dig; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGtmW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGtmW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDig;\nvarying vec2 vGtmW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CUT); };
   // road paint, scuffed through to the asphalt
   M.marking = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   M.marking.onBeforeCompile = sh => {

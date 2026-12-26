@@ -27,6 +27,8 @@ export class Player {
   get heading() { return this.vehicle && this.state === 'driving' ? this.vehicle.heading : this.facing; }
   get speed() { return this.vehicle && this.state === 'driving' ? Math.abs(this.vehicle.speed) : this.moveSpeed; }
 
+  // the lowest the ground can be here: 0, except inside the dig site
+  get low() { return this.game.dig?.low(this.pos.x, this.pos.z) || 0; }
   teleport(x, z, facing = 0) { if (this.vehicle) this.leaveVehicleInstant(); this.pos.set(x, 0.02, z); this.vel.set(0, 0, 0); this.vy = 0; this.facing = facing; this.body.setTranslation({ x, y: 0.88, z }, true); this.safe.set(x, 0, z); this.char.group.position.copy(this.pos); this.char.group.rotation.set(0, facing, 0); this.state = 'foot'; }
   footstep() { if (this.state !== 'foot' || !this.grounded) return; const wet = this.game.env.wetness > 0.4; this.game.audio.playOneShot(wet ? 'footstep_wet' : this.onGrass ? 'footstep_grass' : 'footstep', { volume: this.crouching ? 0.25 : clamp(0.35 + this.moveSpeed * 0.08, 0.3, 0.9) }); }
 
@@ -53,9 +55,9 @@ export class Player {
   exitVehicle() {
     const v = this.vehicle; if (!v) return; const P = this.game.physics;
     // pick a clear side: driver door, else passenger door, else roof
-    let out = null; for (const i of [0, 1]) { v.doorWorld(i, _v); const h = P.castRay(v.x, 0.9, v.z, _v.x - v.x, 0, _v.z - v.z, 1, GROUPS.qSolid, v.body); if (!h && !this.game.world.isWater(_v.x, _v.z)) { out = _v.clone(); break; } }
-    if (!out) out = new THREE.Vector3(v.x, v.spec.hgt + 0.1, v.z);
-    this.detach(v); this.pos.copy(out); this.pos.y = Math.max(0.02, out.y); this.facing = v.heading; this.body.setTranslation({ x: out.x, y: this.pos.y + 0.86, z: out.z }, true); this.vel.set(0, 0, 0); this.vy = 0; this.state = 'foot'; this.invuln = 0.6;
+    let out = null; for (const i of [0, 1]) { v.doorWorld(i, _v); const h = P.castRay(v.x, v.y + 0.9, v.z, _v.x - v.x, 0, _v.z - v.z, 1, GROUPS.qSolid, v.body); if (!h && !this.game.world.isWater(_v.x, _v.z)) { out = _v.clone(); break; } }
+    if (!out) out = new THREE.Vector3(v.x, v.y + v.spec.hgt + 0.1, v.z);
+    this.detach(v); this.pos.copy(out); this.pos.y = Math.max(this.low + 0.02, out.y); this.facing = v.heading; this.body.setTranslation({ x: out.x, y: this.pos.y + 0.86, z: out.z }, true); this.vel.set(0, 0, 0); this.vy = 0; this.state = 'foot'; this.invuln = 0.6;
     this.game.audio.playOneShot('door_close', { position: out, volume: 0.7 }); this.game.onExitVehicle?.(v);
   }
   detach(v) { v.playerDriven = false; v.in.drive = 0; v.in.steer = 0; v.in.handbrake = true; v.engineOn = false; v.engineSound?.dispose(); v.engineSound = null; this.game.audio.setSkid(0); this.game.audio.setRoadNoise(0); const c = this.char; this.game.scene.add(c.group); c.sit = 0; c.group.rotation.set(0, v.heading, 0); this.vehicle = null; }
@@ -71,11 +73,11 @@ export class Player {
       case 'entering': {
         const v = this.vehicle, t = this.stateT; if (!v || v.disposed || v.sinking) { this.vehicle = null; this.state = 'foot'; break; }
         v.doorWorld(0, _v); if (t < 0.32) { this.pos.lerpVectors(this.enterFrom, _v, t / 0.32); this.facing = dampAngle(this.facing, Math.atan2(v.x - this.pos.x, v.z - this.pos.z), 14, dt); c.speed = 2; }
-        else { c.speed = 0; c.sit = clamp01((t - 0.32) / 0.3); v.seatLocal(0, _v2).applyQuaternion(v.vis.group.quaternion).add(v.vis.group.position); this.pos.lerpVectors(_v, _v2, clamp01((t - 0.32) / 0.33)); this.pos.y = lerp(0, _v2.y - c.hipY, c.sit); this.facing = dampAngle(this.facing, v.heading, 12, dt); }
+        else { c.speed = 0; c.sit = clamp01((t - 0.32) / 0.3); v.seatLocal(0, _v2).applyQuaternion(v.vis.group.quaternion).add(v.vis.group.position); this.pos.lerpVectors(_v, _v2, clamp01((t - 0.32) / 0.33)); this.pos.y = lerp(_v.y, _v2.y - c.hipY, c.sit); this.facing = dampAngle(this.facing, v.heading, 12, dt); }
         c.group.position.copy(this.pos); c.group.rotation.y = this.facing; if (t >= 0.66) this.sitIn(v); break; }
       case 'driving': this.updateDriving(dt, ctl); break;
       case 'ko': {
-        this.vy -= 12 * dt; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.pos.y = Math.max(0.02, this.pos.y + this.vy * dt); this.vel.multiplyScalar(1 - Math.min(1, dt * 2.5)); const t = this.stateT; const down = t < 1.5 ? clamp01(t / 0.25) : clamp01(1 - (t - 1.5) / 0.5);
+        this.vy -= 12 * dt; this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt; this.pos.y = Math.max(this.low + 0.02, this.pos.y + this.vy * dt); this.vel.multiplyScalar(1 - Math.min(1, dt * 2.5)); const t = this.stateT; const down = t < 1.5 ? clamp01(t / 0.25) : clamp01(1 - (t - 1.5) / 0.5);
         c.group.position.copy(this.pos); c.group.position.y += down * 0.18; c.group.rotation.set(-down * 1.45, this.facing, 0, 'YXZ'); c.speed = 0; c.air = 0; this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.86, z: this.pos.z });
         if (t > 2) { this.state = 'foot'; c.group.rotation.set(0, this.facing, 0); this.invuln = 0.8; } break; }
       case 'dead': { const down = clamp01(this.stateT / 0.5); if (!this.vehicle) { c.group.position.copy(this.pos); c.group.position.y = this.pos.y + down * 0.18; c.group.rotation.set(-down * 1.45, this.facing, 0, 'YXZ'); } c.speed = 0; break; }
@@ -103,7 +105,7 @@ export class Player {
     if (this.jumpBuf > 0 && (this.grounded || (this.airT < FOOT.coyote && !this.jumped)) && this.stamina > 6 && !this.crouching) { this.vy = FOOT.jump; this.grounded = false; this.jumped = true; this.jumpBuf = 0; this.stamina -= 7; g.audio.playOneShot('jump', { volume: 0.5 }); }
     _m.x = this.vel.x * dt; _m.y = this.vy * dt; _m.z = this.vel.z * dt; this.cc.computeColliderMovement(this.collider, _m, undefined, GROUPS.qPlayer); const mv = this.cc.computedMovement(); const wasAir = !this.grounded; this.grounded = this.cc.computedGrounded() && this.vy <= 0.01;
     if (wasAir && this.grounded && this.airT > 0.25) g.audio.playOneShot('land', { volume: 0.5 });
-    this.pos.x += mv.x; this.pos.y = Math.max(0, this.pos.y + mv.y); this.pos.z += mv.z; if (this.pos.y < 0.03 && this.vy < 0) this.grounded = true;
+    this.pos.x += mv.x; this.pos.y = Math.max(this.low, this.pos.y + mv.y); this.pos.z += mv.z; if (this.pos.y < this.low + 0.03 && this.vy < 0) this.grounded = true;
     this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + 0.86, z: this.pos.z }); this.moveSpeed = Math.hypot(mv.x, mv.z) / Math.max(dt, 1e-4);
     // facing
     const attackFacing = combat?.facingLock > 0; if (this.aiming || attackFacing) this.facing = dampAngle(this.facing, yaw, 22, dt); else if (moving) this.facing = dampAngle(this.facing, Math.atan2(dx, dz), FOOT.turn, dt);
@@ -172,7 +174,7 @@ export class CameraRig {
     // lamp post or a gate pier flicking past behind the car does not make the view jump.
     this.dist = d < this.dist ? (v && Math.abs(v.speed) > 6 ? damp(this.dist, d, 16, dt) : d) : damp(this.dist, d, 6, dt);
     { const hide = !v && this.dist < (this.hidP ? 0.85 : 0.7) && p.state === 'foot'; if (hide !== !!this.hidP) { this.hidP = hide; p.char.group.visible = !hide; } }   // backed against a wall, the camera is inside the player's head: show the room, not the head
-    let cx = tx - lx * this.dist, cy = ty - ly * this.dist, cz = tz - lz * this.dist; if (cy < 0.25) cy = 0.25;
+    let cx = tx - lx * this.dist, cy = ty - ly * this.dist, cz = tz - lz * this.dist; { const lo = (g.dig?.low(cx, cz) || 0) + 0.25; if (cy < lo) cy = lo; }
     if (this.shake > 0.001) { const a = this.shake * this.shake * 0.25, t = g.time * 37; cx += Math.sin(t) * a; cy += Math.sin(t * 1.3 + 1) * a; cz += Math.cos(t * 0.9) * a; this.shake = Math.max(0, this.shake - dt * 2.2); }
     this.cam.position.set(cx, cy, cz); _v.set(cx + lx * 20, cy + ly * 20, cz + lz * 20); this.cam.lookAt(_v);
     const sp = v ? Math.abs(v.speed) : 0; const fov = s.fov + (Math.min(14, sp * 0.26) + (v ? this.punch : 0)) * this.vehBlend - 14 * this.aimBlend + (v ? 0 : 4 * clamp01((p.moveSpeed - 4.2) / 2)); if (Math.abs(fov - this.fov) > 0.05) { this.fov = damp(this.fov, fov, v ? 3.5 : 6, dt); this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); }
