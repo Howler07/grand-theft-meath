@@ -149,11 +149,11 @@ export class DigSite {
     if (!this.built || !this.d) return; const g = this.game, p = g.player, d2 = (p.x - SITE.x) ** 2 + (p.z - SITE.z) ** 2, near = d2 < 380 * 380; this.mesh.visible = near; const cam = g.camera.position; if (this.inside(cam.x, cam.z) && cam.y < -1) g.env.indoors = true; this.under = this.inside(p.x, p.z) && p.pos.y < -2.2; this.hidden = false; if (!near) return;
     for (const j of this.jobs) { j.t += dt; const b = Math.min(j.len, j.t / j.secs * j.len); if (b - j.at > 0.7 || b >= j.len) { j.step(j.at, b); j.at = b; g.audio.playOneShot('land', { volume: 0.5, pitch: 0.7 }); if (g.cam) g.cam.shake = Math.min(0.5, (g.cam.shake || 0) + 0.12); } if (b >= j.len) { j.over = true; j.done?.(); } } if (this.jobs.length) this.jobs = this.jobs.filter(j => !j.over);
     this.lightT -= dt; if (this.relight && this.lightT <= 0) { this.light(); this.lightT = 0.25; } let n = 0; for (const c of this.chunks) if (c.dirty) { this.remesh(c); if (++n >= 3) break; }
-    this.rescue(dt); this.lamplight(); this.doors(dt); const l = this.local(p.x, p.z, this._p || (this._p = {})), free = !g.missions?.active && !g.activities.job && !g.inputBlocked; if (!free) return;
+    this.rescue(dt); this.lamplight(); this.doors(dt); const l = this.local(p.x, p.z, this._p || (this._p = {})), free = !g.inputBlocked; if (!free) return;   /* digging works in the middle of a mission too: the opening story starts by itself, and with it running holding E did nothing */
     const h = this.hopper; if (p.state === 'foot' && this.load >= 1 && Math.hypot(l.u - h.u, l.f - h.f) < 3 && g.activities.prompt(`E Cash in ${this.tonnes} of ore, ${fmtMoney(Math.round(this.load))}`)) { const s = g.activities.side('dig'); s.earned = (s.earned || 0) + Math.round(this.load); g.activities.pay(this.load, 'Ore'); this.load = this.kg = 0; return; }
     if (!this.inside(p.x, p.z, 0.5) || p.state !== 'foot') { this.hold = 0; return; } if (g.police.level > 0 && this.under && !g.hud.prompt) return;
     if (g.input.pressed('KeyB') && !this.jobs.length) { this.menu(); return; } if (this.jobs.length) { if (!g.hud.prompt) g.hud.prompt = 'Machine working. Stand clear.'; return; }
-    if (g.hud.prompt) return; g.hud.prompt = `E Hold to dig · B for machines${this.load >= 1 ? ` · ${this.tonnes} of ore, ${fmtMoney(Math.round(this.load))}` : ''}`;
+    if (g.hud.prompt && /^E /.test(g.hud.prompt)) return; g.hud.prompt = g.hud.prompt || `E Hold to dig · B for machines${this.load >= 1 ? ` · ${this.tonnes} of ore, ${fmtMoney(Math.round(this.load))}` : ''}`;
     if (!g.input.down('KeyE')) { this.hold = 0; return; } this.hold += dt; this.tick -= dt; if (this.tick > 0) return; this.tick = 0.22; this.dig();
   }
   dig() {
