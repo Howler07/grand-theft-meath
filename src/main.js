@@ -25,6 +25,7 @@ import { Player, CameraRig } from './entities/player.js';
 import { Character, PLAYER_LOOKS, randomLook } from './entities/character.js';
 import { VEHICLES, createVehicleVisual } from './entities/vehiclemodels.js';
 import { loadPeople } from './entities/characterassets.js';
+import { loadWeaponModels } from './game/weapons.js';
 import { clamp, damp, fmtClock } from './core/util.js';
 import { installSystems } from './game/systems.js';
 
@@ -73,6 +74,7 @@ class Game {
     this.mapView = new MapView(this.world); ui.showLoading(0.48, 'Drawing the map…'); await this.mapView.prerender(p => ui.showLoading(0.48 + p * 0.06, 'Drawing the map…'));
     this.ui.mapCanvas.addEventListener('mapwheel', e => { this.mapView.zoomAt(this.ui.mapCanvas, e.detail.deltaY, e.detail.nx, e.detail.ny); this.mapDirty = true; });
     { let drag = null; const mc = this.ui.mapCanvas; mc.addEventListener('mousedown', e => { drag = { x: e.clientX, y: e.clientY }; }); window.addEventListener('mouseup', () => { drag = null; }); window.addEventListener('mousemove', e => { if (!drag || !this.ui.isMapOpen()) return; const r = mc.getBoundingClientRect(), k = mc.width / r.width; this.mapView.pan(mc, (e.clientX - drag.x) * k, (e.clientY - drag.y) * k); drag.x = e.clientX; drag.y = e.clientY; this.mapDirty = true; }); }
+    if (!IS_TOUCH) await loadWeaponModels(this.renderer);   // a phone has no fighting controls and keeps the light stand-ins
     ui.showLoading(0.54, 'Waking the townspeople…'); await loadPeople(this.renderer, p => ui.showLoading(0.54 + p * 0.01, 'Waking the townspeople…')); // character models + motion clips, before anyone is created
     installSystems(this);
     const [sx, sz] = REGIONS.navan.spawn;

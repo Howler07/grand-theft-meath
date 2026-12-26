@@ -26,13 +26,14 @@ Rescaled; badges, maker lettering and number plates removed; regrouped into pain
 Badges and names are gone, but the saloon, van, suv, fourx4 and police bodies were modelled on real cars and their outlines can still be recognised; the hatch source says its geometry was based on a real hatchback. CC BY covers the authors' models, not any manufacturer's design or trade mark rights. The luxury and sports cars are the authors' own designs.
 
 ## Original, made for this project
-Three complete vehicles modelled from scratch by script, with no source model and no third-party parts. They follow no particular make and carry no names or badges. Script: `tools/blender/build_original.py` (run through `tools/blender/build_original.sh tractor,bus,citycar`).
+Four complete vehicles modelled from scratch by script, with no source model and no third-party parts. They follow no particular make and carry no names or badges. Script: `tools/blender/build_original.py` (run through `tools/blender/build_original.sh tractor,bus,citycar,eqb`).
 
 | Game vehicle | File | Source | Licence |
 |---|---|---|---|
 | tractor, Boyne Drover | tractor.glb | Original work for this project | Project's own |
 | bus, Blackwater Midi | bus.glb | Original work for this project | Project's own |
 | citycar, Nore Pico | citycar.glb | Original work for this project | Project's own |
+| eqb, Tara Volta | eqb.glb | Original work for this project: a compact electric SUV modelled by script to the proportions of a current family electric crossover, with no maker's name, badge or grille emblem | Project's own |
 
 Looked at and not used: "City Compact '95" (`veh_122a22d2`). Its record says CC BY, but some of its material names look like they came from other games' files, so where the parts came from is in doubt.
 

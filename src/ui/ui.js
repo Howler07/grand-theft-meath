@@ -35,7 +35,9 @@ const WEAPON_ICONS = {
   spudgun: '<path d="M4 19h27v9H4zM31 15h13v17H31zM13 28h7l-2 12h-6z"/><ellipse cx="8" cy="10" rx="5" ry="3.6" transform="rotate(-20 8 10)"/>',
   sliotar: '<path fill-rule="evenodd" d="M24 6a16 16 0 1 0 0 32 16 16 0 0 0 0-32zM13.5 11.5c6 6 6 15 0 21L12 31c5-5 5-13 0-18zM34.5 11.5L36 13c-5 5-5 13 0 18l-1.5 1.5c-6-6-6-15 0-21z"/>',
 };
-const weaponIcon = (id) => svg(WEAPON_ICONS[id] || WEAPON_ICONS.fists, '0 0 48 44', 'g-wicon');
+// a picture of the modelled weapon where there is one (assets/ui/weapons, rendered by tools/blender/build_weapons.py), else the drawn sign
+const WEAPON_PICS = new Set(['hurley', 'pistol', 'smg', 'shotgun', 'spudgun', 'sliotar']);
+const weaponIcon = (id) => (WEAPON_PICS.has(id) ? `<img class="g-wicon pic" alt="" draggable="false" src="./assets/ui/weapons/${id}.png">` : svg(WEAPON_ICONS[id] || WEAPON_ICONS.fists, '0 0 48 44', 'g-wicon'));
 // what the HUD and the wheel show for a weapon's ammunition
 const ammoText = (w) => (w.melee ? '' : w.thrown ? `× ${w.clip}` : w.endless ? `${w.clip} / ∞` : `${w.clip} / ${w.reserve}`);
 

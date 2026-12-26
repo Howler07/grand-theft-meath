@@ -1,5 +1,6 @@
-// Weapon definitions and the simple models held in a character's right hand. All fictional makes.
+// Weapon definitions and the models held in a character's right hand. All fictional makes, modelled for this game.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export const WEAPONS = {
   fists: { id: 'fists', name: 'Fists', melee: true, dmg: 15, reach: 1.3, rate: 0.4, anims: ['punch', 'punchL'], animT: 0.36 },
@@ -22,9 +23,26 @@ const M = {
 };
 const box = (g, m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; g.add(b); return b; };
 
+// The modelled weapons (tools/blender/build_weapons.py): assets/models/weapons/<id>.glb, muzzle along -Y, top +Z, origin at the right hand's grip.
+// PLACE puts that grip in the hand: [y, z, tilt]. The barrel then lies where the aiming code expects it, a little above the fist.
+const MODELS = {}, PLACE = { pistol: [-0.07, 0.034, 0], smg: [-0.07, 0.028, 0], shotgun: [-0.07, 0.039, 0], spudgun: [-0.07, 0.005, 0], hurley: [-0.07, 0.02, -0.95] };
+let loading = null;
+// Resolves when the models are in memory. Never rejects: a weapon whose file is missing keeps its simple stand-in.
+export function loadWeaponModels(renderer) {
+  return loading || (loading = (async () => {
+    const loader = new GLTFLoader();
+    await Promise.all([...Object.keys(PLACE), 'sliotar'].map(async id => {
+      try { const g = await loader.loadAsync(`./assets/models/weapons/${id}.glb`); g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.frustumCulled = false; for (const t of [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.metalnessMap]) if (t) renderer?.initTexture(t); }); MODELS[id] = g.scene; }
+      catch (e) { console.warn('Weapon model missing, using the simple one:', id, e); }
+    }));
+  })());
+}
+export const weaponModel = id => MODELS[id] || null;
+
 // Hand space: the arm runs along -Y, +Z is "up" when the arm is raised to aim.
 export function weaponMesh(id) {
   const g = new THREE.Group();
+  { const key = id === 'sliotar' ? 'hurley' : id, m = MODELS[key], pl = PLACE[key]; if (m && pl) { const c = m.clone(); c.position.set(0, pl[0], pl[1]); c.rotation.x = pl[2]; g.add(c); return g; } }
   if (id === 'hurley' || id === 'sliotar') {
     const s = new THREE.Group(); box(s, M.tape, 0.03, 0.2, 0.034, 0, -0.02, 0); box(s, M.ash, 0.028, 0.5, 0.036, 0, -0.36, 0); box(s, M.ash, 0.022, 0.2, 0.085, 0, -0.69, 0.012); box(s, M.ash, 0.02, 0.1, 0.12, 0, -0.82, 0.02); s.rotation.x = -0.95; s.position.set(0, -0.07, 0.02); g.add(s);
   } else if (id === 'pistol') {

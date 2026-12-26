@@ -56,3 +56,13 @@ Third-party files under `assets/textures/`. All sources are CC0 1.0 (public doma
 | Cattle, shop interiors and window displays, garden shrubs, site hoarding, road ironwork and repairs, light glows, field gates, pole lines (overnight, 26 December) | Original: built in code (`src/world/props.js`, `src/world/facade3d.js`, `src/world/roaddetail.js`, `src/fx/lightglow.js`) | This project | Own work, no attribution needed | Town and countryside dressing | Nothing third-party in them |
 
 No Street View or satellite imagery from Google was captured or saved at any point. NIAH survey pages were read for facts only; none of their pictures were kept.
+
+### Weapons (26 December 2026)
+
+All six weapon models, their textures and their wheel pictures are original work for this project, built by script in Blender with nothing downloaded. They copy no real make, carry no markings, and their names in the game are invented.
+
+| Item | Files | Source | Licence |
+|---|---|---|---|
+| Pistol "Corrib 9", submachine gun "Lagan K7", pump shotgun "Slaney Twelve", hurley, sliotar, spud gun | `assets/models/weapons/*.glb`, `assets/models/weapons/weapons.json` | `tools/blender/build_weapons.py` (geometry and textures generated in the script) | Project's own |
+| Weapon wheel and HUD pictures | `assets/ui/weapons/*.png` | Rendered from the models above by the same script | Project's own |
+

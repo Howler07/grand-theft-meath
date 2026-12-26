@@ -232,6 +232,7 @@
 .h-weapon { display: none; align-items: center; gap: .8em; padding: .4em .9em .4em 1.2em; background: linear-gradient(270deg, var(--panel), rgba(14, 17, 16, .4)); border-right: 3px solid var(--green); }
 .h-weapon.show { display: flex; }
 .gtm .g-wicon { width: 3.6em; height: 3.3em; fill: var(--text); }
+.gtm img.g-wicon.pic { width: 6em; height: 3em; object-fit: contain; filter: drop-shadow(0 .1em .25em rgba(0, 0, 0, .55)); }
 .h-wtext { display: flex; flex-direction: column; align-items: flex-end; min-width: 5.5em; }
 .h-wtext b { font: 600 1em var(--display); letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
 .h-ammo { font: 800 1.65em/1.1 var(--display); font-variant-numeric: tabular-nums; }
