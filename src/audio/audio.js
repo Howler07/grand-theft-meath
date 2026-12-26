@@ -102,6 +102,14 @@ class Voice {
     src.stop(stop);
   }
 
+  // A piece of a recording, if it has loaded: o {gain, rate, dur, at}. False when it has not, so a recipe can fall back on synthesis.
+  sample(name, t, o = {}) {
+    const buf = this.e.samples?.shots[name]; if (!buf) return false;
+    const src = this.keep(this.ctx.createBufferSource()), g = this.gain(0), rate = o.rate || 1, at = o.at || 0, dur = Math.min(o.dur || 99, (buf.duration - at) / rate), k = o.gain ?? 1;
+    src.buffer = buf; src.playbackRate.value = rate; src.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + 0.006); g.gain.setValueAtTime(k, t + Math.max(0.006, dur - (o.fade || 0.05))); g.gain.linearRampToValueAtTime(0, t + dur);
+    this.run(src, t, t + dur + 0.02, at); return true;
+  }
+
   // Enveloped oscillator. o: {type, f, to, glide, dur, gain, a, hold, dest, detune}
   tone(t, o) {
     const osc = this.keep(this.ctx.createOscillator());
@@ -293,6 +301,7 @@ const SHOTS = {
     v.noise(t + 0.09, { kind: 'pink', type: 'bandpass', f: 420 * p, to: 700, q: 2, dur: 0.22, a: 0.08, gain: 0.14 });
   },
   door_close(v, t, p, r) {
+    if (v.sample('door', t, { gain: 1.1, rate: p * [1, 0.95, 1.05][r] })) return;
     v.tone(t, { f: (130 - r * 12) * p, to: 48, dur: 0.17, gain: 0.65 });
     v.noise(t, { kind: 'brown', type: 'lowpass', f: 700 * p, dur: 0.16, gain: 0.8 });
     click(v, t + 0.006, (1500 + r * 220) * p, 0.22, 0.035);
@@ -345,10 +354,11 @@ const SHOTS = {
     v.noise(t, { kind: 'pink', type: 'bandpass', f: 600 * p, q: 1.5, dur: 0.5, a: 0.04, hold: 0.2, gain: 0.35, dest: am });
   },
   horn(v, t, p, r) {
+    if (v.sample('horn', t, { gain: 0.7, rate: p, dur: 0.17 })) { v.sample('horn', t + 0.24, { gain: 0.7, rate: p, dur: 0.24 }); return; }
     horn(v, t, p * [1, 0.94, 1.06][r], 0.16);
     horn(v, t + 0.22, p * [1, 0.94, 1.06][r], 0.2);
   },
-  horn_long: (v, t, p, r) => horn(v, t, p * [1, 0.92, 1.05][r], 1.3),
+  horn_long: (v, t, p, r) => v.sample('horn', t, { gain: 0.7, rate: p }) || horn(v, t, p * [1, 0.92, 1.05][r], 1.3),
   splash(v, t, p) {
     v.noise(t, { type: 'lowpass', f: 5000 * p, to: 500, dur: 0.6, a: 0.012, gain: 0.55 });
     v.noise(t + 0.09, { kind: 'pink', type: 'bandpass', f: 1500 * p, q: 0.6, dur: 0.75, a: 0.08, gain: 0.3 });
@@ -509,6 +519,7 @@ const SHOTS = {
     for (let i = 0; i < 6; i++) v.tone(t + 0.15 + i * (0.09 + i * 0.012), { f: 90, to: 40, dur: 0.08, gain: 0.3 * (1 - i / 7) });
   },
   engine_start(v, t, p, r) {
+    if (v.sample('start', t, { gain: 0.8, rate: clamp(p, 0.8, 1.25), dur: 1.9, fade: 0.9 })) return;   /* the running engine takes over as it fades */
     const lp = v.filter('lowpass', 900, 1);
     // starter motor churning, then the engine catches and settles
     const n = 5 + r;
@@ -595,6 +606,18 @@ const PROFILES = {
   sport: { cyl: 4, idle: 950, max: 7600, lp: 420, sweep: 4200, q: 2.4, noise: 0.34, rattle: 0.02, lump: 1, gain: 1.05, tilt: 0.7, drive: 'hard', body: [[118, 2.8, 6.5], [330, 2.2, 5.5], [880, 1.8, 4.5]], turbo: 0.6, pops: 1 },
   van: { cyl: 4, idle: 750, max: 4300, lp: 250, sweep: 1200, q: 1.3, noise: 0.4, rattle: 0.34, lump: 1.1, gain: 1.05, tilt: 1.1, drive: 'soft', body: [[84, 2.6, 6], [180, 1.8, 4.5], [460, 1.4, 3]], turbo: 0.7, pops: 0 },
   suv: { cyl: 6, idle: 750, max: 5600, lp: 220, sweep: 1600, q: 1, noise: 0.32, rattle: 0.08, lump: 0.7, gain: 1.1, tilt: 1.35, drive: 'soft', body: [[80, 2.4, 6], [175, 1.7, 4.5], [410, 1.3, 3]], turbo: 0.45, pops: 0 },
+};
+
+// Which recorded engine each type is built on. cyl, idle and max give the firing rate the loops are pitched to; bright is
+// how far the filter opens; low and high shape it for the size of car; mix is how much of the synthesised engine stays in.
+const RECORDED = {
+  small: { set: 'petrol4', cyl: 4, idle: 900, max: 6000, pitch: 1.06, bright: 0.8, low: -3, high: -2, gain: 1, mix: 0.1 },
+  saloon: { set: 'petrol4', cyl: 4, idle: 820, max: 6000, pitch: 0.96, bright: 0.75, low: 1, high: -4, gain: 1, mix: 0.12 },
+  diesel: { set: 'diesel', cyl: 4, idle: 800, max: 4500, pitch: 1, bright: 0.7, low: 2, high: -2, gain: 1.5, mix: 0.16 },
+  van: { set: 'diesel', cyl: 4, idle: 760, max: 4200, pitch: 0.92, bright: 0.65, low: 3, high: -2, gain: 1.6, mix: 0.18 },
+  suv: { set: 'diesel', cyl: 4, idle: 780, max: 4600, pitch: 0.95, bright: 0.55, low: 3, high: -5, gain: 1.5, mix: 0.2 },
+  v6: { set: 'sport', cyl: 6, idle: 680, max: 5800, pitch: 0.92, bright: 0.5, low: 2, high: -6, gain: 0.9, mix: 0.1 },
+  sport: { set: 'sport', cyl: 6, idle: 760, max: 6600, pitch: 1.04, bright: 1.2, low: 1, high: 2, gain: 1.15, mix: 0.06 },
 };
 
 function engineWaves(ctx, type, prof) {
@@ -703,15 +726,35 @@ class EngineSound {
     this.n = { load, coast, loadG, coastG, lp, amp, out, noise, roarF, roarG, rattleG, wobble, lim, limG, limOsc, turbo, popF, popG, tyreF, tyreG, send };
     this.all = [load, coast, loadG, coastG, shaper, lp, amp, out, noise, roarF, roarAM, roarG, chop, wobF, wobble, lim, limOsc, limG, tyreF, tyreG, send, hp, ...body];
     if (rattleG) this.all.push(rattleF, rattleG); if (turbo) this.all.push(...Object.values(turbo)); if (popG) this.all.push(popF, popG);
-    this.spool = 0; this.lastTh = 0; this.lastT = t; this.popT = 0;
+    this.spool = 0; this.lastTh = 0; this.lastT = t; this.popT = 0; this.syn = 1; this.lim = lim;
     this.prof = prof;
     this.built = true;
     e._engines.add(this);
   }
 
+  // Bring in the recordings: every loop of the set runs all the time, pitched to the engine's firing rate, and only the two
+  // recorded nearest to that rate are heard, one pair for the pedal down and one for it up.
+  _record() {
+    const R = RECORDED[this.type], S = this.e.samples, L = S && S.sets[R.set]; if (!L) return; const ctx = this.e.ctx, t = ctx.currentTime;
+    const lp = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(), high = ctx.createBiquadFilter(), sum = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 2500; lp.Q.value = 0.5; low.type = 'lowshelf'; low.frequency.value = 160; low.gain.value = R.low; high.type = 'highshelf'; high.frequency.value = 2600; high.gain.value = R.high;
+    sum.gain.value = 0; sum.gain.setTargetAtTime(R.gain * 2.9, t, 0.15); sum.connect(low).connect(high).connect(lp).connect(this.lim);
+    const parts = L.map((l) => { const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = l.buffer; src.loop = true; g.gain.value = 0; src.connect(g).connect(sum); src.start(t, rand(0, l.buffer.duration * 0.9)); return { src, g, hz: l.hz, load: l.load, trim: l.trim || 1, k: 0 }; });
+    const idle = parts[0], on = parts.filter((q) => q === idle || q.load === 'on'), off = parts.filter((q) => q.load === 'off');
+    this.rec = { R, lp, parts, on, off: off.length > 1 ? off : on, flat: off.length < 2 || on.length < 2 }; if (on.length < 2) this.rec.on = off; this.syn = R.mix; this.all.push(lp, low, high, sum, ...parts.flatMap((q) => [q.src, q.g]));
+  }
+
+  _mix(rpm, th, dop) {
+    const { R, lp, parts, on, off, flat } = this.rec, ctx = this.e.ctx, hz = lerp(R.idle, R.max, rpm) * R.cyl / 120 * R.pitch * this.pitch * dop, load = clamp(th * 1.4); for (const q of parts) q.k = 0;
+    const put = (list, amt) => { let i = 0; while (i < list.length - 1 && list[i + 1].hz < hz) i++; const a = list[i], b = list[i + 1]; if (!b || hz <= a.hz) { a.k += amt * amt; return; } const f = clamp(Math.log(hz / a.hz) / Math.log(b.hz / a.hz)); a.k += amt * amt * (1 - f); b.k += amt * amt * f; };
+    put(on, Math.sqrt(load)); put(off, Math.sqrt(1 - load) * (flat ? 0.8 : 1));   /* powers add, so the level holds steady through each cross-fade */
+    for (const q of parts) { glide(ctx, q.g.gain, Math.sqrt(q.k) * q.trim, 0.05); glide(ctx, q.src.playbackRate, clamp(hz / q.hz, 0.3, 4), 0.04); }
+    glide(ctx, lp.frequency, clamp((1700 + 1400 * rpm + (1800 + 7000 * rpm) * th) * R.bright, 300, 16000), 0.07);
+  }
+
   update(state = {}) {
     if (this.disposed || !this.e.ready) return;
     if (!this.built) this._build();
+    if (!this.rec && this.e.samples) this._record();
     const { n, prof } = this, ctx = this.e.ctx;
     const rpm = clamp(state.rpm), shift = clamp(state.shift), th = clamp(state.throttle) * (1 - 0.85 * shift);   // the throttle is shut for the moment of a gear change
     const pos = state.position || null, dop = clamp(num(state.doppler, 1), 0.75, 1.3);
@@ -731,16 +774,16 @@ class EngineSound {
     const base = (revs / 120) * this.pitch * dop;
     glide(ctx, n.load.frequency, base, 0.05);
     glide(ctx, n.coast.frequency, base, 0.05);
-    const overrun = (1 - th) * clamp((rpm - 0.12) * 3);
-    glide(ctx, n.loadG.gain, 0.16 + 0.56 * th, 0.07);
-    glide(ctx, n.coastG.gain, 0.52 - 0.34 * th, 0.09);
+    const overrun = (1 - th) * clamp((rpm - 0.12) * 3), syn = this.syn; if (this.rec) this._mix(rpm, th, dop);
+    glide(ctx, n.loadG.gain, (0.16 + 0.56 * th) * syn, 0.07);
+    glide(ctx, n.coastG.gain, (0.52 - 0.34 * th) * syn, 0.09);
     const open = 0.2 + 0.8 * th;
     glide(ctx, n.lp.frequency, (prof.lp + prof.sweep * (0.25 * rpm + 0.75 * rpm * open) + 380 * th) * this.pitch, 0.07);
     glide(ctx, n.roarF.frequency, (170 + 900 * rpm + 250 * th) * this.pitch, 0.08);
-    glide(ctx, n.roarG.gain, prof.noise * (0.25 + 1.5 * th * (0.4 + rpm) + 0.35 * overrun), 0.07);
-    if (n.rattleG) glide(ctx, n.rattleG.gain, prof.rattle * (0.55 + 0.45 * th) * (1 - 0.5 * rpm), 0.1);
+    glide(ctx, n.roarG.gain, (this.rec ? 0.3 : 1) * prof.noise * (0.25 + 1.5 * th * (0.4 + rpm) + 0.35 * overrun), 0.07);
+    if (n.rattleG) glide(ctx, n.rattleG.gain, (this.rec ? 0.25 : 1) * prof.rattle * (0.55 + 0.45 * th) * (1 - 0.5 * rpm), 0.1);
     const idleness = clamp(1 - rpm * 4);
-    glide(ctx, n.wobble.gain, prof.lump * (0.35 + 1.3 * idleness + 1.1 * overrun), 0.12);
+    glide(ctx, n.wobble.gain, (this.rec ? 0.3 : 1) * prof.lump * (0.35 + 1.3 * idleness + 1.1 * overrun), 0.12);
     // on the limiter the spark is cut a dozen times a second
     const limit = !pos && rpm > 0.972 && th > 0.75 ? 0.32 : 0; glide(ctx, n.limG.gain, limit, 0.03); glide(ctx, n.lim.gain, 1 - limit, 0.03);
     // turbo: spools with load and revs, sighs when the throttle snaps shut on boost
@@ -767,7 +810,7 @@ class EngineSound {
       for (const node of this.all) node.disconnect();
       this.panner?.disconnect();
     };
-    for (const s of [this.n.load, this.n.coast, this.n.noise, this.n.limOsc, this.n.turbo?.w]) s?.stop(t + 0.3);
+    for (const s of [this.n.load, this.n.coast, this.n.noise, this.n.limOsc, this.n.turbo?.w, ...(this.rec?.parts.map((q) => q.src) || [])]) s?.stop(t + 0.3);
     this.e._engines.delete(this);
   }
 }
@@ -1341,6 +1384,7 @@ export class AudioEngine {
     this._track = 'none';
     this.startMusic(track);
     this._timer = setInterval(() => this._schedule(), 30);
+    this._loadSamples().catch((err) => console.warn('AudioEngine: recordings did not load, using synthesis', err));
   }
 
   _curve(k) {
@@ -1630,14 +1674,25 @@ export class AudioEngine {
 
   createSiren(position) { return new Siren(this, position); }
 
+  // Recordings of real engines, a door, a horn and tyres (docs/ASSET_REGISTER.md). Until they arrive everything is synthesised.
+  async _loadSamples() {
+    const base = 'assets/audio/engines/', J = await (await fetch(base + 'engines.json')).json(), get = async (f) => this.ctx.decodeAudioData(await (await fetch(base + f)).arrayBuffer());
+    const sets = {}, shots = {}; await Promise.all([...Object.entries(J.sets).map(async ([k, s]) => { sets[k] = await Promise.all(s.loops.map(async (l) => ({ hz: l.hz, load: l.load, buffer: await get(l.file) }))); }), ...Object.entries(J.oneshots).map(async ([k, f]) => { shots[k] = await get(f); })]);
+    const top = sets.petrol4.find((l) => l.load === 'on' && l.hz > 200); if (top) sets.diesel.push({ ...top, trim: 0.45, load: 'off' });   /* nothing was recorded of the diesel at high revs, so a petrol loop fills in the top */
+    for (const k in sets) sets[k].sort((a, b) => a.hz - b.hz);
+    const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = shots.skid; src.loop = true; g.gain.value = 0; src.connect(g).connect(this.bus.sfx); src.start(); this.skidRec = { src, g };
+    this.samples = { sets, shots };
+  }
+
   setSkid(amount, wet = 0) {
     if (!this._ready) return;
     const ctx = this.ctx, L = this.loops;
     const s = clamp(amount), w = clamp(wet), dry = 1 - w;
     const on = Math.pow(s, 1.4);
-    glide(ctx, L.squealA.g.gain, on * dry * 3, 0.05);
-    glide(ctx, L.squealB.g.gain, on * s * dry * 2.2, 0.05);
-    glide(ctx, this.squealTone.g.gain, on * dry * 0.045, 0.05);
+    const rec = this.skidRec, q = rec ? 0.2 : 1; if (rec) { glide(ctx, rec.g.gain, on * dry * 0.5, 0.05); glide(ctx, rec.src.playbackRate, 0.88 + 0.18 * s, 0.1); }
+    glide(ctx, L.squealA.g.gain, on * dry * 3 * q, 0.05);
+    glide(ctx, L.squealB.g.gain, on * s * dry * 2.2 * q, 0.05);
+    glide(ctx, this.squealTone.g.gain, on * dry * 0.045 * q, 0.05);
     glide(ctx, this.squealTone.osc.frequency, 820 + 200 * s, 0.12);
     glide(ctx, L.squealA.f.frequency, 840 + 200 * s, 0.12);
     glide(ctx, L.scrub.g.gain, s * (0.22 - 0.1 * w), 0.05);

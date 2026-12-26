@@ -36,7 +36,7 @@ export class Garage {
   start(data, fresh, inCar = null, which = 0) {
     const g = this.game, c = g.profile.car && typeof g.profile.car === 'object' ? g.profile.car : null; this.car = null; this.reg = []; this.chargerProp();
     const ok = r => r && typeof r === 'object' && VEHICLES[r.key] && r.key !== 'police' && Number.isFinite(r.x) && Number.isFinite(r.z), upOf = r => { const u = r && r.up && typeof r.up === 'object' ? r.up : {}, n = (k, m) => Math.max(0, Math.min(m, Math.floor(+u[k] || 0))); return { engine: n('engine', 2), brakes: n('brakes', 1), tyres: n('tyres', 1), armour: n('armour', 1) }; }, hex = (r, d) => r && typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : d;
-    const list = Array.isArray(g.profile.cars) ? g.profile.cars.filter(ok).slice(0, MAX_REG) : [];
+    const list = Array.isArray(g.profile.cars) ? g.profile.cars.filter(ok).slice(0, this.max) : [];
     list.forEach((r, i) => { let v = null; if (inCar && which === 2 + i && inCar.key === r.key) v = inCar; else { try { v = g.vehicles.spawn(r.key, r.x, r.z, Number.isFinite(r.h) ? r.h : 0, { color: hex(r, undefined), plate: r.plate, owner: 'player', asleep: true, fuel: Math.min(1, Math.max(0, +r.fuel || 0.5)), health: Math.min(1, Math.max(0.05, +r.health || 1)) }); v.in.handbrake = true; } catch (e) { v = null; } } if (v) { v.tune(upOf(r)); this.enrol(v); } });
     if (inCar && which === 1) { inCar.tune(upOf(c)); this.adopt(inCar); return; }
     let at = YARD, fuel = 0.92, health = 1;
@@ -45,8 +45,10 @@ export class Garage {
     let v = null; try { v = g.vehicles.spawn(OWN_KEY, at.x, at.z, at.h, { color: fresh ? OWN_COLOR : hex(c, OWN_COLOR), owner: 'player', asleep: true, fuel, health, up: fresh ? null : upOf(c) }); } catch (e) { console.warn('Own car could not be placed', e); return; }
     v.in.handbrake = true; this.adopt(v); if (fresh) g.starterCar = v;
   }
+  // how many cars can be in your name: three, and three more for every lock-up you own
+  get max() { const L = this.game.profile.lots; return MAX_REG + (Array.isArray(L) ? L.length : 0) * 3; }
   adopt(v) { v.keep = true; v.loose = true; v.tag = 'own'; v.owner = 'player'; v.tracker = 0; this.car = v; }
-  enrol(v) { v.keep = true; v.loose = true; v.tag = 'reg'; v.owner = 'player'; v.stolen = false; v.tracker = 0; if (!this.reg.includes(v)) this.reg.push(v); while (this.reg.length > MAX_REG) { const o = this.reg.shift(); o.keep = false; o.tag = null; } }
+  enrol(v) { v.keep = true; v.loose = true; v.tag = 'reg'; v.owner = 'player'; v.stolen = false; v.tracker = 0; if (!this.reg.includes(v)) this.reg.push(v); while (this.reg.length > this.max) { const o = this.reg.shift(); o.keep = false; o.tag = null; } }
   // which car of yours the player is driving, the way a save records it: 0 none, 1 your own, 2 + n a registered one
   which(v) { return !v ? 0 : v === this.car ? 1 : this.reg.includes(v) ? 2 + this.reg.indexOf(v) : 0; }
   // a place at the kerb a few metres up the road from (x, z)
@@ -83,6 +85,7 @@ export class Garage {
     const g = this.game, A = g.activities, fee = regFee(v);
     if (v.tracker > 0 || v.tracker === undefined && v.stolen && (v.spec.value || 0) >= 24000) return this.workshop(v, o, 'Not with a live tracker in it. That comes out first.');
     if (g.police?.level > 0) return this.workshop(v, o, 'Not today. Come back when nobody is looking for it.');
+    if (this.reg.length >= this.max && !this.full) { this.full = true; return this.workshop(v, o, `You have ${this.max} in your name already. Put this one in and the oldest comes out, unless you buy a lock-up for more room. Ask again if you are sure.`); } this.full = false;
     if (!A.charge(fee)) return this.workshop(v, o, `The paperwork is ${fmtMoney(fee)}. You have not got it.`);
     this.enrol(v); g.ui.toast(`${v.name}: registered to you. It stays where you leave it and shows on the map.`, 'success'); this.workshop(v, o, `${v.vis.plate}. The plate stays with the car, but the logbook says it is yours now.`);
   }

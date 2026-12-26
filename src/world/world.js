@@ -89,7 +89,7 @@ export class World {
     setPlotBlockers(data.extras);
     this.pois = []; this.parking = []; this.poiHash = new SpatialHash(100);
     for (const t of this.tiles) { if (!t) continue; const td = t.data;
-      for (const b of td.b || []) if (b.s && b.f >= 0) { const n = b.p.length / 2, i = b.f, j = (i + 1) % n; const x = t.ox + (b.p[i * 2] + b.p[j * 2]) / 20, z = t.oz + (b.p[i * 2 + 1] + b.p[j * 2 + 1]) / 20; const poi = { x, z, cat: b.s, id: b.id }; this.pois.push(poi); this.poiHash.insert(x, z, poi); }
+      for (const b of td.b || []) if (b.s && b.f >= 0) { const n = b.p.length / 2, i = b.f, j = (i + 1) % n; const x = t.ox + (b.p[i * 2] + b.p[j * 2]) / 20, z = t.oz + (b.p[i * 2 + 1] + b.p[j * 2 + 1]) / 20; const poi = { x, z, cat: b.s, id: b.id, name: b.pn && b.pn[0] }; this.pois.push(poi); this.poiHash.insert(x, z, poi); }
       for (const b of td.b || []) { if (!b.nd && data.bdesc && data.bdesc[b.id] && data.bdesc[b.id].blocks) continue; const pl = housePlot(b, t.ox, t.oz, this.graph); if (pl && pl.car) this.parking.push({ x: pl.car.x, z: pl.car.z, ang: pl.car.heading, tile: t, car: null, drive: true });
         if (pl && pl.shrub) (td.tr ||= []).push(Math.round(pl.shrub.x * 10) / 10, Math.round(pl.shrub.z * 10) / 10, Math.round(pl.shrub.s * 100) / 100, 2); }   // driveways, and a shrub or small tree in about half the front lawns
       if (td.ps) for (let i = 0; i < td.ps.length; i += 3) this.parking.push({ x: td.ps[i], z: td.ps[i + 1], ang: Math.PI / 2 - td.ps[i + 2], tile: t, car: null }); /* stored as long-axis angle; converted to heading */ }

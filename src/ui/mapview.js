@@ -513,7 +513,7 @@ function drawArrow(g, x, y, size, angle) {
   g.restore();
 }
 
-const BADGES = { taxi: ['#f2c230', 'T'], courier: ['#e08a3c', 'C'], recovery: ['#d9633c', 'R'], shop: ['#4caf7d', '€'], garage: ['#8fa6b5'], safehouse: ['#5fb36a'] };
+const BADGES = { taxi: ['#f2c230', 'T'], courier: ['#e08a3c', 'C'], recovery: ['#d9633c', 'R'], shop: ['#4caf7d', '€'], food: ['#ff8f4a', 'F'], hotrun: ['#ff5a4d', 'H'], list: ['#c9a4ff', 'L'], property: ['#7fd18b', 'P'], dig: ['#d8b26a', 'D'], garage: ['#8fa6b5'], safehouse: ['#5fb36a'] };
 
 // draws a blip centred on (x,y); the waypoint pin's tip sits at (x,y)
 function drawIcon(g, type, x, y, size, color, label) {
@@ -533,7 +533,7 @@ function drawIcon(g, type, x, y, size, color, label) {
       paint(color || '#e546d8');
       g.beginPath(); g.arc(0, -r * 1.35, r * 0.28, 0, TAU); g.fillStyle = '#fff'; g.fill(); break;
     case 'police': disc(color || '#3d7bff', r * 0.72); g.lineWidth = edge * 0.7; g.strokeStyle = '#fff'; g.stroke(); break;
-    case 'taxi': case 'courier': case 'recovery': case 'shop':
+    case 'taxi': case 'courier': case 'recovery': case 'shop': case 'food': case 'hotrun': case 'list': case 'property': case 'dig':
       disc(color || BADGES[type][0]); letter(BADGES[type][1], '#12100a'); break;
     case 'garage': // open-ended spanner on a badge
       disc(color || BADGES.garage[0]); g.rotate(Math.PI / 4);

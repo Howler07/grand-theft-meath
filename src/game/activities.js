@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ACTIVITIES, BARKS, PLACES } from './story.js';
 import { WEAPONS } from './weapons.js';
+import { FoodJob, HotRun, sellSite, kitchens } from './paidjobs.js';
 import { spot, off, Markers } from './worldutil.js';
 import { F } from '../world/roadgraph.js';
 import { paintMaterial, PAINTS } from '../entities/vehiclemodels.js';
@@ -367,6 +368,11 @@ export class Activities {
     site(office.px, office.pz, 3, 'taxi', '#f2c230', v => { if (this.prompt('E Start taxi shift')) this.startTaxi(v); }, () => has('m1'), true, false);
     site(office.x, office.z, 1.1, 'safehouse', '#5fb36a', () => { if (this.prompt(`E ${PLACES.flat}`)) this.safehouse(); }, () => has('m1'), false, true);
     site(depot.px, depot.pz, 3, 'courier', '#e08a3c', () => { if (this.prompt('E Start courier run')) this.begin(new CourierJob(this)); }, null, true, false);
+    // food runs start at any of three food places in the middle of town; the hot run and the list are down at the lock-ups
+    const K = kitchens(this.game), from = (x, z) => K.slice().sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z))[0]; for (const k of new Set([from(42, 33), from(-190, 110), from(216, -297)])) if (k) site(k.x, k.z, 1.2, 'food', '#ff8f4a', () => { if (this.prompt('E Start a food delivery shift')) this.begin(new FoodJob(this)); }, null, true, true);
+    const lk = this.roadSpot(292, 140), ls = this.roadSpot(lk.rx + lk.dx * 34, lk.rz + lk.dz * 34);
+    site(lk.x, lk.z, 1.2, 'hotrun', '#ff5a4d', () => { if (this.prompt('E Take the hot run')) this.begin(new HotRun(this, lk)); }, null, true, true);
+    site(ls.px, ls.pz, 3, 'list', '#c9a4ff', v => sellSite(this, v), null, true, null);
     site(rec.px, rec.pz, 2.6, 'recovery', '#d9633c', () => { if (this.prompt('E Collect a broken-down car')) this.begin(new RecoveryJob(this, this.garage)); }, () => has('m4'), true, null);
     site(g1.px, g1.pz, 2.8, 'garage', '#8fd0ff', v => this.workshop(v, has('m4')), null, false, false);
     site(g2.px, g2.pz, 2.8, 'garage', '#8fd0ff', v => this.workshop(v, false), null, false, false);
