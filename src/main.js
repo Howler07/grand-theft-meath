@@ -1,4 +1,5 @@
 // Grand Theft Meath - bootstrap, game state machine and main loop.
+import { CarProbe } from './entities/carprobe.js';
 import './core/retryload.js';
 import { IS_TOUCH } from './core/device.js';
 import { TouchControls } from './ui/touch.js';
@@ -92,7 +93,7 @@ class Game {
   async warmUp() {
     try {
       const cam = this.camera, grp = new THREE.Group(), made = []; cam.position.set(0, 30, 60); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
-      let i = 0; for (const key of Object.keys(VEHICLES)) { const v = createVehicleVisual(key, { plateIndex: i, taxi: key === 'saloon' }); v.group.position.set((i % 6 - 2.5) * 5, 0, Math.floor(i / 6) * 12 - 6); grp.add(v.group); i++; }
+      let i = 0; for (const key of Object.keys(VEHICLES)) { const v = createVehicleVisual(key, { taxi: key === 'saloon' }); v.group.position.set((i % 6 - 2.5) * 5, 0, Math.floor(i / 6) * 12 - 6); grp.add(v.group); i++; }
       let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (const role of ['shopper', 'business', 'thug', 'police', 'commuter', 'delivery', 'shopper', 'shopper']) { const ch = new Character(randomLook(rng, role)); ch.group.position.set((made.length - 3.5) * 1.5, 0, 14); ch.update(0.016, true); grp.add(ch.group); made.push(ch); }
       // one loose copy of every street prop (what a smashed one turns into), one of each pickup, a puff of smoke and a spark
@@ -130,6 +131,7 @@ class Game {
 
   setupComposer() {
     const s = this.settings, q = this.quality; this.composer?.dispose();
+    this.carProbe?.dispose(); this.carProbe = new CarProbe(this);
     this.composer = new Pipeline(this.renderer, this.scene, this.camera, { samples: s.antialias ? q.msaa ?? 4 : 0, bloom: s.bloom, ao: s.ambientOcclusion, aoSamples: q.aoSamples ?? 9 });
   }
   resize() {
@@ -217,6 +219,7 @@ class Game {
     else if (this.state === 'paused') { if (this.ui.isMapOpen() && (this.mapDirty || this.frame % 20 === 0)) { this.drawMap(); this.mapDirty = false; } }
     const f = this.focus || this.camera.position; const sim = this.state !== 'paused';
     this.env.update(sim ? dt : 0, this.camera, f); const tWorld = performance.now(); this.world.update(f.x, f.z, dt, this.quality); const worldMs = performance.now() - tWorld; this.grass?.update(this.camera.position, sim ? dt : 0); this.fx.smoke.update(sim ? dt : 0, this.renderer.domElement.height); this.fx.sparks.update(sim ? dt : 0, this.renderer.domElement.height); this.glow?.update(dt);
+    if (this.state === 'playing') this.carProbe?.update(dt);   // real reflections on the car you are in
     this.touch?.update(); this.composer.render(dt); this.input.endFrame();
     // what a frame costs without the tile streaming, smoothed: the streamer fits its work into what is left of a 60th of a second
     this.busyMs = (this.busyMs ?? 8) + (Math.min(40, performance.now() - tFrame - worldMs) - (this.busyMs ?? 8)) * 0.2;

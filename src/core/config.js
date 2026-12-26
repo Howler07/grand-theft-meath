@@ -17,8 +17,8 @@ export const QUALITY = {
   // phones and tablets (core/device.js): no photo textures to download or hold in memory, no shadows, a short view
   mobile: { textureQuality: 'low',  pixelRatio: 1.5,  resolutionScale: 1,   shadows: 'off',  ambientOcclusion: false, bloom: false, antialias: false, renderDistance: 200, lights: 0,  rain: 1500, physicalPaint: false, envSize: 64,  treeLodDist: 55,  propDist: 90,  msaa: 0, grass: 0 },
   medium: { textureQuality: 'high', pixelRatio: 1.25, resolutionScale: 1,   shadows: 'low',  ambientOcclusion: false, bloom: true,  antialias: true,  renderDistance: 380, lights: 4,  rain: 5000, physicalPaint: true,  envSize: 128, treeLodDist: 90, propDist: 170, msaa: 4, grass: 7 },
-  high:   { textureQuality: 'high', pixelRatio: 1.5,  resolutionScale: 1,   shadows: 'high', ambientOcclusion: true,  bloom: true,  antialias: true,  renderDistance: 520, lights: 8,  rain: 8000, physicalPaint: true,  envSize: 256, treeLodDist: 120, propDist: 230, msaa: 4, grass: 11 },
-  ultra:  { textureQuality: 'high', pixelRatio: 2,    resolutionScale: 1,   shadows: 'high', ambientOcclusion: true,  bloom: true,  antialias: true,  renderDistance: 700, lights: 12, rain: 12000, physicalPaint: true, envSize: 256, treeLodDist: 200, propDist: 300, msaa: 4, grass: 16, aoSamples: 14 },
+  high:   { textureQuality: 'high', pixelRatio: 1.5,  resolutionScale: 1,   shadows: 'high', ambientOcclusion: true,  bloom: true,  antialias: true,  renderDistance: 520, lights: 8,  rain: 8000, physicalPaint: true,  envSize: 256, treeLodDist: 120, propDist: 230, msaa: 4, grass: 11 , carReflections: true },
+  ultra:  { textureQuality: 'high', pixelRatio: 2,    resolutionScale: 1,   shadows: 'high', ambientOcclusion: true,  bloom: true,  antialias: true,  renderDistance: 700, lights: 12, rain: 12000, physicalPaint: true, envSize: 256, treeLodDist: 200, propDist: 300, msaa: 4, grass: 16, aoSamples: 14 , carReflections: true },
 };
 
 export const DEFAULT_SETTINGS = {

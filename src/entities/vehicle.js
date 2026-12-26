@@ -1,6 +1,7 @@
 // Vehicles: raycast-suspension physics on a Rapier rigid body, visuals, damage, lights, and the vehicle manager
 // (spawning, pooling, parked cars). AI traffic runs vehicles in cheap kinematic "rail" mode and hands them to the
 // full simulation the moment something hits them.
+import { plateFor, setPlate } from './plates.js';
 import * as THREE from 'three';
 import { RAPIER, GROUPS } from '../physics/physics.js';
 import { VEHICLES, createVehicleVisual, setVehicleLod, paintMaterial, PAINTS } from './vehiclemodels.js';
@@ -248,7 +249,7 @@ export class Vehicle {
 
 export class VehicleManager {
   constructor(game) {
-    this.game = game; this.list = []; this.pool = {}; this.rng = mulberry32(991); this.parkT = 0; this.plateN = Math.floor(Math.random() * 60);
+    this.game = game; this.list = []; this.pool = {}; this.rng = mulberry32(991); this.parkT = 0;
     // headlight pool on the road for every lit vehicle (cheap), one real spotlight for the player's vehicle
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const c = cv.getContext('2d'); { const im = c.createImageData(128, 256), D = im.data;   /* dipped beam: the top row is at the bumper, the bottom row the far end; widest and softest far away, with a sharper cut-off on the right (oncoming traffic is on that side) */ for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const u = (x / 127 - 0.5) * 2, t = y / 255, w = 0.2 + 0.8 * t, lat = Math.exp(-Math.pow((u + 0.06 * t) / w, 2) * 2.4), lon = Math.min(1, t / 0.05) * Math.pow(1 - t, 1.5) * (0.5 + 0.5 * Math.exp(-t * 5)), edge = 1 - Math.pow(Math.abs(u), 6), i = (y * 128 + x) * 4; D[i] = 255; D[i + 1] = 243; D[i + 2] = 212; D[i + 3] = Math.round(255 * Math.min(1, lat * lon * edge * 1.5)); } c.putImageData(im, 0, 0); }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; this.beamMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, toneMapped: false, fog: true });
@@ -257,8 +258,9 @@ export class VehicleManager {
   }
   spawn(key, x, z, heading, opts = {}) {
     const q = this.game.quality; let vis = this.pool[key]?.pop(); const color = opts.color || (VEHICLES[key].police ? '#f2f2ee' : key === 'sports' ? pick(['#c21d1d', '#f0b90b', '#0d5fb3', '#e85d04', '#1b1b1d', '#e8e8e6'], this.rng()) : pick(VEHICLES[key].paints || PAINTS, this.rng()));
-    if (vis && !opts.taxi && !vis.taxi) { vis.paint.material = paintMaterial(color, q.physicalPaint); vis.hex = color; vis.body.rotation.set(0, 0, 0); vis.group.visible = true; }
-    else { vis = createVehicleVisual(key, { color, physical: q.physicalPaint, plateIndex: this.plateN++, taxi: opts.taxi }); vis.taxi = !!opts.taxi; }
+    const plate = plateFor(key, opts.plate, this.list);   /* fits the model's years; a saved car asks for its own */
+    if (vis && !opts.taxi && !vis.taxi) { setPlate(vis, key, plate); vis.paint.material = paintMaterial(color, q.physicalPaint); vis.hex = color; vis.body.rotation.set(0, 0, 0); vis.group.visible = true; }
+    else { vis = createVehicleVisual(key, { color, physical: q.physicalPaint, plate, taxi: opts.taxi }); vis.taxi = !!opts.taxi; }
     const v = new Vehicle(this, key, vis, x, z, heading, opts); if (opts.taxi) v.taxi = true;
     if (!vis.beam) { vis.beam = new THREE.Mesh(this.beamGeo, this.beamMat); vis.beam.position.z = VEHICLES[key].len / 2 - 0.2; vis.beam.visible = false; vis.beam.renderOrder = 2; vis.group.add(vis.beam); } v.beam = vis.beam;
     this.list.push(v); return v;

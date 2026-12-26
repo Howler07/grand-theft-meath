@@ -37,7 +37,7 @@ export class Garage {
     const g = this.game, c = g.profile.car && typeof g.profile.car === 'object' ? g.profile.car : null; this.car = null; this.reg = []; this.chargerProp();
     const ok = r => r && typeof r === 'object' && VEHICLES[r.key] && r.key !== 'police' && Number.isFinite(r.x) && Number.isFinite(r.z), upOf = r => { const u = r && r.up && typeof r.up === 'object' ? r.up : {}, n = (k, m) => Math.max(0, Math.min(m, Math.floor(+u[k] || 0))); return { engine: n('engine', 2), brakes: n('brakes', 1), tyres: n('tyres', 1), armour: n('armour', 1) }; }, hex = (r, d) => r && typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : d;
     const list = Array.isArray(g.profile.cars) ? g.profile.cars.filter(ok).slice(0, MAX_REG) : [];
-    list.forEach((r, i) => { let v = null; if (inCar && which === 2 + i && inCar.key === r.key) v = inCar; else { try { v = g.vehicles.spawn(r.key, r.x, r.z, Number.isFinite(r.h) ? r.h : 0, { color: hex(r, undefined), owner: 'player', asleep: true, fuel: Math.min(1, Math.max(0, +r.fuel || 0.5)), health: Math.min(1, Math.max(0.05, +r.health || 1)) }); v.in.handbrake = true; } catch (e) { v = null; } } if (v) { v.tune(upOf(r)); this.enrol(v); } });
+    list.forEach((r, i) => { let v = null; if (inCar && which === 2 + i && inCar.key === r.key) v = inCar; else { try { v = g.vehicles.spawn(r.key, r.x, r.z, Number.isFinite(r.h) ? r.h : 0, { color: hex(r, undefined), plate: r.plate, owner: 'player', asleep: true, fuel: Math.min(1, Math.max(0, +r.fuel || 0.5)), health: Math.min(1, Math.max(0.05, +r.health || 1)) }); v.in.handbrake = true; } catch (e) { v = null; } } if (v) { v.tune(upOf(r)); this.enrol(v); } });
     if (inCar && which === 1) { inCar.tune(upOf(c)); this.adopt(inCar); return; }
     let at = YARD, fuel = 0.92, health = 1;
     if (fresh) { const s = this.kerbNear(g.player.x, g.player.z); if (s) at = s; fuel = 0.8; }
@@ -57,7 +57,7 @@ export class Garage {
   }
   // what a save keeps
   store() {
-    const P = this.game.profile, r3 = n => Math.round(n * 1000) / 1000, rec = v => ({ key: v.key, color: v.vis?.hex, x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100, h: r3(v.heading), fuel: r3(v.fuel), health: r3(v.health), up: { ...v.up } }), live = v => v && !v.disposed && v.health > 0.02 && !v.sinking;
+    const P = this.game.profile, r3 = n => Math.round(n * 1000) / 1000, rec = v => ({ key: v.key, color: v.vis?.hex, plate: v.vis?.plate, x: Math.round(v.x * 100) / 100, z: Math.round(v.z * 100) / 100, h: r3(v.heading), fuel: r3(v.fuel), health: r3(v.health), up: { ...v.up } }), live = v => v && !v.disposed && v.health > 0.02 && !v.sinking;
     this.reg = this.reg.filter(live); P.cars = this.reg.map(rec); P.car = live(this.car) ? rec(this.car) : null;
   }
   get isOwn() { const p = this.game.player; return !!p && p.state === 'driving' && p.vehicle === this.car; }
@@ -84,7 +84,7 @@ export class Garage {
     if (v.tracker > 0 || v.tracker === undefined && v.stolen && (v.spec.value || 0) >= 24000) return this.workshop(v, o, 'Not with a live tracker in it. That comes out first.');
     if (g.police?.level > 0) return this.workshop(v, o, 'Not today. Come back when nobody is looking for it.');
     if (!A.charge(fee)) return this.workshop(v, o, `The paperwork is ${fmtMoney(fee)}. You have not got it.`);
-    this.enrol(v); g.ui.toast(`${v.name}: registered to you. It stays where you leave it and shows on the map.`, 'success'); this.workshop(v, o, 'New plates, new logbook. It is yours on paper now.');
+    this.enrol(v); g.ui.toast(`${v.name}: registered to you. It stays where you leave it and shows on the map.`, 'success'); this.workshop(v, o, `${v.vis.plate}. The plate stays with the car, but the logbook says it is yours now.`);
   }
   colours(v, o, page) {
     const g = this.game, A = g.activities, pol = g.police, list = COLOURS.filter(c => c[1] !== v.vis.hex), n = 4, pages = Math.ceil(list.length / n), at = page % pages;

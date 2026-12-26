@@ -2,6 +2,7 @@
 // Model space: origin on the ground under the car's centre, +Z forward, +X left, +Y up (right-hand-drive: driver sits at -X).
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { plateAtlas, plateFor, plateGeos } from './plates.js';
 import { vehicleAsset, vehicleMaterials, vehiclePaintMap, tunePaint, liveryGeometry } from './vehicleassets.js';
 import { mulberry32, pick, smoothstep, lerp } from '../core/util.js';
 
@@ -140,7 +141,7 @@ function buildModel(key) {
 }
 
 // ---------- shared materials ----------
-const models = {}; const paintMats = new Map(); let M = null, plateAtlas = null;
+const models = {}; const paintMats = new Map(); let M = null;
 export function getModel(key) { return models[key] || (models[key] = vehicleAsset(key) ? assetModel(key) : fallbackModel(key)); }
 function fallbackModel(key) { const m = buildModel(key), g = m.paint, n = g.attributes.position.count; if (vehiclePaintMap()) { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).fill(8 / 1024), 2)); } return m; }
 function assetModel(key) {
@@ -161,22 +162,11 @@ function mats(physical) {
 }
 export function paintMaterial(hex, physical) {
   const k = hex + (physical ? 'p' : 's'); let m = paintMats.get(k); if (m) return m;
-  m = physical ? new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.45, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.25 }) : new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.5 });
+  // dark solid colours are lacquer over near-black: almost no metal sheen, so they read as black with sharp reflections, not as grey
+  const cc = new THREE.Color(hex), lum = 0.2126 * cc.r + 0.7152 * cc.g + 0.0722 * cc.b, dark = lum < 0.02;
+  m = physical ? new THREE.MeshPhysicalMaterial({ color: hex, roughness: dark ? 0.32 : 0.4, metalness: dark ? 0.04 : 0.32, clearcoat: 1, clearcoatRoughness: 0.025, envMapIntensity: dark ? 1.9 : 1.3 }) : new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.5 });
   if (vehiclePaintMap()) tunePaint(m); paintMats.set(k, m); return m;
 }
-// Irish-format registration plates: YYS-CC-NNNN, white with a blue EU band, county name in Irish above.
-const COUNTIES = [['MH', 'AN MH\u00cd'], ['MH', 'AN MH\u00cd'], ['MH', 'AN MH\u00cd'], ['D', 'BAILE \u00c1THA CLIATH'], ['LH', 'L\u00da'], ['CN', 'AN CABH\u00c1N'], ['WH', 'AN IARMH\u00cd'], ['KE', 'CILL DARA']];
-const PCOLS = 4, PROWS = 16;
-function getPlates() {
-  if (plateAtlas) return plateAtlas; const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2048; const g = cv.getContext('2d'); g.scale(2, 2); const r = mulberry32(2024); const cw = 256, ch = 64; const list = [];
-  for (let i = 0; i < PCOLS * PROWS; i++) { const x = (i % PCOLS) * cw, y = Math.floor(i / PCOLS) * ch; const [cc, ga] = pick(COUNTIES, r()); const yr = 8 + Math.floor(r() * 17); const text = `${String(yr).padStart(2, '0')}${yr >= 13 ? (r() < 0.5 ? 1 : 2) : ''}-${cc}-${100 + Math.floor(r() * (cc === 'D' ? 48000 : cc === 'MH' ? 14800 : 7800))}`; list.push(text);
-    g.fillStyle = '#f4f4f0'; g.fillRect(x, y, cw, ch); g.fillStyle = '#1d3f9c'; g.fillRect(x, y, 30, ch); g.fillStyle = '#f5d21a'; g.beginPath(); g.arc(x + 15, y + 20, 7, 0, 7); g.lineWidth = 2; g.strokeStyle = '#f5d21a'; g.stroke(); g.fillStyle = '#fff'; g.font = 'bold 12px Arial'; g.textAlign = 'center'; g.fillText('IRL', x + 15, y + 52);
-    g.fillStyle = '#111'; g.font = '9px Arial'; g.fillText(ga, x + 142, y + 12); g.font = 'bold 40px "Arial Narrow", Arial'; g.textBaseline = 'alphabetic'; g.fillText(text, x + 142, y + 54, 208); g.strokeStyle = '#222'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, cw - 2, ch - 2); }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  plateAtlas = { tex, list, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, metalness: 0.1 }) }; return plateAtlas;
-}
-function plateGeo(base, idx) { const g = base.clone(); const u0 = (idx % PCOLS) / PCOLS, v1 = 1 - Math.floor(idx / PCOLS) / PROWS, u1 = u0 + 1 / PCOLS, v0 = v1 - 1 / PROWS; const uv = g.attributes.uv; uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0); return g; }
-const plateGeoCache = new Map();
 
 // Livery decal texture for Garda cars: plain lettering and the blue and yellow blocks, no crest.
 let liveryTex = null;
@@ -207,14 +197,14 @@ export function setVehicleLod(vis, far) {
 }
 
 // Create the visual for one vehicle instance.
-export function createVehicleVisual(key, { color, physical = true, plateIndex = 0, taxi = false } = {}) {
-  const m = getModel(key), S = m.spec, MM = mats(physical); const P = getPlates(); const group = new THREE.Group(); const body = new THREE.Group(); group.add(body, shadowBlob(S));
+export function createVehicleVisual(key, { color, physical = true, plate = -1, taxi = false } = {}) {
+  const m = getModel(key), S = m.spec, MM = mats(physical); const P = plateAtlas(); const group = new THREE.Group(); const body = new THREE.Group(); group.add(body, shadowBlob(S));
   const hex = color || (S.police ? '#f2f2ee' : key === 'sports' ? pick(SPORT_PAINTS, Math.random()) : pick(PAINTS, Math.random()));
-  if (m.asset) return assetVisual(m, { hex, physical, plateIndex, taxi, group, body });
+  if (m.asset) return assetVisual(m, { hex, physical, plate, taxi, group, body });
   const mk = (geo, mat, cast = true) => { const o = new THREE.Mesh(geo, mat); o.castShadow = cast; o.receiveShadow = true; body.add(o); return o; };
   const paint = mk(m.paint, paintMaterial(hex, physical)); const details = mk(m.details, MM.details); const glass = mk(m.glass, MM.glass, false); glass.renderOrder = 3;
   const head = mk(m.head, MM.headOff, false), tail = mk(m.tail, MM.tailOff, false);
-  const pi = plateIndex % (PCOLS * PROWS); const pk = key + pi; let pg = plateGeoCache.get(pk); if (!pg) { pg = [plateGeo(m.plateF, pi), plateGeo(m.plateR, pi)]; plateGeoCache.set(pk, pg); }
+  const pi = plate >= 0 ? plate : plateFor(key), pg = plateGeos(m, key, pi);
   const plates = [mk(pg[0], P.mat, false), mk(pg[1], P.mat, false)];
   const extra = [];
   if (S.police) {
@@ -228,12 +218,12 @@ export function createVehicleVisual(key, { color, physical = true, plateIndex = 
   return { group, body, paint, details, glass, head, tail, plates, wheels, extra, model: m, spec: S, hex, plate: P.list[pi], mats: MM };
 }
 
-function assetVisual(m, { hex, physical, plateIndex, taxi, group, body }) {
-  const S = m.spec, MM = mats(physical), P = getPlates(), A = vehicleMaterials(), G = m.near;
+function assetVisual(m, { hex, physical, plate, taxi, group, body }) {
+  const S = m.spec, MM = mats(physical), P = plateAtlas(), A = vehicleMaterials(), G = m.near;
   const mk = (geo, mat, cast = false) => { const o = new THREE.Mesh(geo, mat); o.castShadow = cast; o.receiveShadow = true; body.add(o); return o; };
   const paint = mk(G.paint, paintMaterial(hex, physical), true), details = mk(G.trim, A.trim), glass = mk(G.glass, A.glass); glass.renderOrder = 3; glass.receiveShadow = false;
   const head = mk(G.head, MM.headOff), tail = mk(G.tail, MM.tailOff), ind = [mk(G.indL, A.ind), mk(G.indR, A.ind)]; for (const o of ind) o.visible = false;
-  const pi = plateIndex % (PCOLS * PROWS), pk = m.key + pi; let pg = plateGeoCache.get(pk); if (!pg) { pg = [plateGeo(m.plateF, pi), plateGeo(m.plateR, pi)]; plateGeoCache.set(pk, pg); }
+  const pi = plate >= 0 ? plate : plateFor(m.key), pg = plateGeos(m, m.key, pi);
   const plates = [mk(pg[0], P.mat), mk(pg[1], P.mat)], extra = []; let livery = null;
   if (S.police) {
     if (!sideMat) { sideMat = new THREE.MeshStandardMaterial({ map: sideLivery(), roughness: 0.35, metalness: 0.05, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); barGeo = new THREE.CapsuleGeometry(0.075, 1.12, 4, 14).rotateZ(Math.PI / 2).scale(1, 0.62, 1.7); lampGeo = new THREE.CapsuleGeometry(0.078, 0.34, 4, 14).rotateZ(Math.PI / 2).scale(1, 0.66, 1.74); }
