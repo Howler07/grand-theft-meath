@@ -1,4 +1,5 @@
 // World: region data, tile streaming (render + physics), spatial queries.
+import { fetchRetry } from '../core/retryload.js';
 import { housePlot, setPlotBlockers } from './plots.js';
 import * as THREE from 'three';
 import { RoadGraph, F, NF } from './roadgraph.js';
@@ -32,12 +33,12 @@ export class World {
   }
   async load(region, textures, props, env, onProgress) {
     onProgress(0.05, 'Fetching map of ' + region.name + '…');
-    const res = await fetch(region.url); if (!res.ok) throw new Error('Could not load ' + region.url);
+    const res = await fetchRetry(region.url); if (!res.ok) throw new Error('Could not load ' + region.url);
     const data = this.data = await res.json(); onProgress(0.3, 'Surveying the roads…');
     // optional: real street photos mapped onto building fronts
-    try { const fr = await fetch(region.url.replace(/[^/]+$/, 'facades.json')); if (fr.ok) data.facades = await fr.json(); } catch (e) { /* none yet */ }
+    try { const fr = await fetchRetry(region.url.replace(/[^/]+$/, 'facades.json')); if (fr.ok) data.facades = await fr.json(); } catch (e) { /* none yet */ }
     // measured buildings (tools: data/buildings/*.json -> data/buildings.json) and eaves heights from the photos' 3D points
-    for (const [k, f] of [['bdesc', 'buildings.json'], ['heights', 'heights.json']]) { try { const fr = await fetch(region.url.replace(/[^/]+$/, f)); if (fr.ok) data[k] = await fr.json(); } catch (e) { /* none yet */ } }
+    for (const [k, f] of [['bdesc', 'buildings.json'], ['heights', 'heights.json']]) { try { const fr = await fetchRetry(region.url.replace(/[^/]+$/, f)); if (fr.ok) data[k] = await fr.json(); } catch (e) { /* none yet */ } }
     if (data.bdesc && data.bdesc.b) { data.extras = data.bdesc.x || []; data.bdesc = data.bdesc.b; }
     // building ids are not unique across the map: a description only applies to the building standing where it says (b.nd marks the others)
     if (data.bdesc) for (const td of data.tiles) { const ox = data.min[0] + td.x * data.tile, oz = data.min[1] + td.z * data.tile; for (const b of td.b || []) { const d = data.bdesc[b.id]; if (d && d.at && Math.hypot(ox + b.p[0] / 10 - d.at[0], oz + b.p[1] / 10 - d.at[1]) > 60) b.nd = 1; } }

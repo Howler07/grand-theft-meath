@@ -1,4 +1,5 @@
 // Grand Theft Meath - bootstrap, game state machine and main loop.
+import './core/retryload.js';
 import * as THREE from 'three';
 import './fx/shaderpatches.js';
 import { Pipeline } from './fx/pipeline.js';

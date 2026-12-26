@@ -6,7 +6,7 @@
    0.0412
   ],
   "length": 0.199,
-  "tris": 6168
+  "tris": 6149
  },
  "smg": {
   "muzzle": [
@@ -20,7 +20,7 @@
    -0.015
   ],
   "length": 0.621,
-  "tris": 10464
+  "tris": 9956
  },
  "shotgun": {
   "muzzle": [
@@ -34,7 +34,7 @@
    0.019
   ],
   "length": 1.0009,
-  "tris": 7976
+  "tris": 7808
  },
  "hurley": {
   "muzzle": [
@@ -43,7 +43,7 @@
    0.05
   ],
   "length": 0.8736,
-  "tris": 5254
+  "tris": 5046
  },
  "sliotar": {
   "muzzle": [
@@ -52,7 +52,7 @@
    0
   ],
   "length": 0.072,
-  "tris": 1584
+  "tris": 1888
  },
  "spudgun": {
   "muzzle": [
@@ -66,6 +66,6 @@
    0.056
   ],
   "length": 0.95,
-  "tris": 8632
+  "tris": 7602
  }
 }
