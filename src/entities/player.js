@@ -47,7 +47,7 @@ export class Player {
   sitIn(v) {
     this.state = 'driving'; v.playerDriven = true; v.in.handbrake = false; v.body.wakeUp(); if (v.mode !== 'sim') v.setMode('sim'); const c = this.char; c.sit = 1; c.speed = 0; c.crouch = 0; c.air = 0; c.aim = 0;
     v.vis.body.add(c.group); v.seatLocal(0, _v); c.group.position.set(_v.x, _v.y - c.hipY, _v.z); c.group.rotation.set(0, 0, 0); c.update(0.016, true);
-    if (v.health > 0) { v.engineOn = true; this.game.audio.playOneShot(v.fuel > 0 ? 'engine_start' : 'engine_stall', { volume: 0.7 }); } if (!v.engineSound) v.engineSound = this.game.audio.createEngine({ type: v.spec.engine }); else { v.engineSound.dispose(); v.engineSound = this.game.audio.createEngine({ type: v.spec.engine }); }
+    if (v.health > 0) { v.engineOn = true; if (v.spec.electric) this.game.audio.playOneShot('ui_select', { volume: 0.35, pitch: v.fuel > 0 ? 1.3 : 0.6 }); else this.game.audio.playOneShot(v.fuel > 0 ? 'engine_start' : 'engine_stall', { volume: 0.7 }); } if (!v.engineSound) v.engineSound = this.game.audio.createEngine({ type: v.spec.engine }); else { v.engineSound.dispose(); v.engineSound = this.game.audio.createEngine({ type: v.spec.engine }); }
     this.lastVehicle = v; this.game.onEnterVehicle?.(v); this.game.audio.playOneShot('door_close', { volume: 0.6 });
   }
   exitVehicle() {

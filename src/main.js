@@ -240,7 +240,7 @@ class Game {
     this.ui.updateHud({ health: p.health, stamina: p.stamina, lowStamina: p.staminaLock > 0, money: this.profile.money, heat: pol?.level || 0, heatSearching: !!pol?.searching, weapon: cb?.hudWeapon?.() || null,
       clock: fmtClock(this.env.hour), weather: this.env.weather, fps: this.settings.showFps ? this.fps : null, street: this.street, area: this.area,
       objective: obj?.text || null, objectiveSub: obj?.sub || null, timer: obj?.timer ?? null,
-      inVehicle: !!v, speedKmh: v ? v.kmh : 0, gear: v ? v.gearName : '', rpm: v ? v.rpm : 0, vehicleName: v ? v.name : '', vehicleHealth: v ? v.health : 1, fuel: v ? v.fuel : 1,
+      inVehicle: !!v, speedKmh: v ? v.kmh : 0, gear: v ? v.gearName : '', rpm: v ? v.rpm : 0, vehicleName: v ? v.name : '', vehicleHealth: v ? v.health : 1, fuel: v ? v.fuel : 1, electric: v ? !!v.spec.electric : false,
       prompt, aiming: p.aiming, hitMarker: cb?.hitMarker > 0, damageFlash: p.damageFlash });
     this.hud.prompt = null;
     if (this.frame % 2 === 0) { this.collectBlips(); this.mapView.drawMinimap(this.ui.minimapCanvas, { x: p.x, z: p.z, heading: v ? v.heading : this.cam.yaw, zoom: v ? 120 + Math.min(110, Math.abs(v.speed) * 4) : 85, route: this.route, routeColor: this.routeColor, blips: this.blips }); }

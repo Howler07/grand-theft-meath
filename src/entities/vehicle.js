@@ -25,7 +25,7 @@ export const ROAD_WEIGHTS = [...SPAWN_WEIGHTS, ['tractor', 5], ['bus', 3]];
 export function randomVehicleKey(r, W = SPAWN_WEIGHTS) { let t = 0; for (const w of W) t += w[1]; let x = r * t; for (const w of W) { x -= w[1]; if (x <= 0) return w[0]; } return 'hatch'; }
 let uid = 1;
 
-const TANKS = { hatch: 42, saloon: 55, estate: 60, van: 70, suv: 65, fourx4: 80, luxury: 75, sports: 62, police: 60, citycar: 35, tractor: 160, bus: 220 };   // litres
+const TANKS = { hatch: 42, saloon: 55, estate: 60, van: 70, suv: 65, fourx4: 80, luxury: 75, sports: 62, police: 60, citycar: 35, tractor: 160, bus: 220, eqb: 66 };   // litres; kilowatt-hours for an electric car
 export class Vehicle {
   get running() { return this.engineOn && this.health > 0 && this.fuel > 0; }
   constructor(mgr, key, vis, x, z, heading, opts = {}) {
@@ -42,7 +42,7 @@ export class Vehicle {
     this.pk = S.slip ?? 0.13; this.bal = S.bal ?? (S.drive === 'rwd' ? 1.02 : 1.05); this.ls = S.ls ?? 0.1; this.tc = S.tc ?? 0; this.relax = S.relax ?? 0.45; this.esc = S.esc ?? 2.2; this.latK = S.lat ?? 0.9; this.liftK = S.lift ?? 0;   // lift: share of rear side grip a rear-drive car gives up on a trailing throttle (lift-off oversteer)
     // the shell leans on top of the chassis: radians per m/s2
     this.pitchK = (0.25 + S.roll) * 0.044 / G; this.rollK = Math.pow(S.roll, 1.3) * 0.082 / G; this.bodyW = 6.2832 * S.k * 0.75;
-    const ng = key === 'sports' || key === 'luxury' || key === 'police' ? 6 : 5; this.gearTop = []; for (let i = 0; i < ng; i++) this.gearTop.push(this.vmax * Math.pow((i + 1) / ng, 1.25) * 1.02);
+    const ng = S.electric ? 1 : key === 'sports' || key === 'luxury' || key === 'police' ? 6 : 5; this.gearTop = []; for (let i = 0; i < ng; i++) this.gearTop.push(this.vmax * Math.pow((i + 1) / ng, 1.25) * 1.02);
     this.wheels = vis.wheels.map((w, i) => ({ vis: w, lx: w.x, lz: w.z, front: i < 2, comp: this.defl, contact: true, spin: 0, y: R, fy: 0 }));
     // rigid body
     const P = this.game.physics, W = P.world; const hy = (S.belt - 0.32) / 2, m = this.model;
@@ -91,7 +91,7 @@ export class Vehicle {
     // A key is not a pedal: the player's throttle and brake come on over a few frames, so the weight moves across instead of jumping.
     if (pd) { thr = this.thr += clamp(thr - this.thr, -dt * 10, dt * 5.5); brk = this.brk += clamp(brk - this.brk, -dt * 12, dt * 10); } else { this.thr = thr; this.brk = brk; }
     this.reversing = rev; this.braking = brk > 0.05 || (I.handbrake && pd); this.throttle = thr;
-    if (pd && alive) this.fuel = Math.max(0, this.fuel - (0.00026 + 0.00115 * thr) * dt * (this.game.fuelRate ?? 1));   // a full tank is about a quarter of an hour of hard driving
+    if (pd && alive) this.fuel = Math.max(0, this.fuel - (S.electric ? 0.00002 + 0.00095 * thr : 0.00026 + 0.00115 * thr) * dt * (this.game.fuelRate ?? 1));   // a full tank is about a quarter of an hour of hard driving
     // Steering. The lock on offer shrinks with speed. For the player the wheel winds on quickly at first and eases into the
     // lock, runs back to centre by itself (faster the faster the car is going), and trails into a slide when the tail lets go.
     const aGrip = S.mu * this.surfMu * this.latK * G, lim = pd ? Math.min(S.steer, Math.atan(S.wb * aGrip / (aspeed * aspeed + 4)) + this.pk * (SK.slipLo + (SK.slipHi - SK.slipLo) * clamp01((aspeed - 8) / 14))) : S.steer / (1 + Math.pow(aspeed / 15, 1.5)); let target = clamp(I.steer, -1, 1) * lim;
@@ -106,12 +106,12 @@ export class Vehicle {
     } else { const rate = (Math.abs(target) < Math.abs(this.steer) ? 1.7 : 1) * S.steerRate * 0.55 * dt; this.steer += clamp(target - this.steer, -rate, rate); }
     // gearbox (holds the gear through a bend instead of changing up the moment the throttle is lifted)
     const GT = this.gearTop; let g = this.gear; this.shiftT -= dt;
-    if (rev) { this.gearName = 'R'; this.rpm = damp(this.rpm, clamp(0.15 + aspeed / 13, 0, 1), 12, dt); }
-    else { const r = aspeed / GT[g]; if (r > (thr > 0.6 ? 0.94 : Math.abs(this.aLat) > 3.5 ? 0.97 : 0.7) && g < GT.length - 1) { g++; this.shiftT = 0.17; } else if (g > 0 && aspeed / GT[g - 1] < (thr > 0.6 ? 0.6 : 0.42)) g--; this.gear = g; this.gearName = aspeed < 0.4 && thr === 0 ? 'N' : String(g + 1);
-      const lo = g > 0 ? GT[g - 1] * 0.55 : 0; this.rpm = damp(this.rpm, alive ? clamp(0.13 + 0.87 * (aspeed - lo) / (GT[g] - lo) + this.spin * 0.35 + (aspeed < 2 ? thr * 0.3 : 0), 0.12, 1) : 0, 14, dt); }
+    if (rev) { this.gearName = 'R'; this.rpm = damp(this.rpm, S.electric ? clamp(aspeed / this.vmax, 0, 1) : clamp(0.15 + aspeed / 13, 0, 1), 12, dt); }
+    else { const r = aspeed / GT[g]; if (r > (thr > 0.6 ? 0.94 : Math.abs(this.aLat) > 3.5 ? 0.97 : 0.7) && g < GT.length - 1) { g++; this.shiftT = 0.17; } else if (g > 0 && aspeed / GT[g - 1] < (thr > 0.6 ? 0.6 : 0.42)) g--; this.gear = g; this.gearName = S.electric ? (aspeed < 0.4 && thr === 0 ? 'P' : 'D') : aspeed < 0.4 && thr === 0 ? 'N' : String(g + 1);
+      if (S.electric) this.rpm = damp(this.rpm, alive ? clamp(aspeed / this.vmax + this.spin * 0.2, 0, 1) : 0, 14, dt); else { const lo = g > 0 ? GT[g - 1] * 0.55 : 0; this.rpm = damp(this.rpm, alive ? clamp(0.13 + 0.87 * (aspeed - lo) / (GT[g] - lo) + this.spin * 0.35 + (aspeed < 2 ? thr * 0.3 : 0), 0.12, 1) : 0, 14, dt); } }
     let Fe = 0; if (thr > 0) { if (rev) Fe = aspeed < 11 ? -this.F0 * 0.55 * thr : 0; else if (aspeed < this.vmax * 1.03) Fe = Math.min(this.F0, this.power / Math.max(aspeed, 0.5)) * thr * (this.shiftT > 0 ? 0.3 : 1); if (this.health < 0.5) Fe *= 0.45 + this.health * 1.1; }
     // engine braking goes through the driven wheels only, and is strongest in the low gears
-    const ebA = thr < 0.02 ? (rev || speed < 0 ? 0.5 : Math.min(1.8, 0.35 + 38 * aspeed / (GT[g] * GT[g]))) : 0, ebF = this.mass * ebA, liftG = 1 - this.liftK * ebA / 1.8;   // liftG: driven rear tyres give up some side grip on a trailing throttle
+    const ebA = thr < 0.02 ? (rev || speed < 0 ? 0.5 : S.electric ? (aspeed > 2 ? 1.25 : 0.35) /* the motor takes charge back when the pedal is lifted */ : Math.min(1.8, 0.35 + 38 * aspeed / (GT[g] * GT[g]))) : 0, ebF = this.mass * ebA, liftG = 1 - this.liftK * ebA / 1.8;   // liftG: driven rear tyres give up some side grip on a trailing throttle
     const wet = this.surfWet || 0, mu0 = S.mu * this.surfMu, latK = this.latK * (this.scrubT > 0 ? 0.62 : 1), slideK = 0.8 - 0.16 * wet, P = this.game.physics, mEff = this.mass * 0.25, stop = mEff / dt, rr = 0.1 + 0.006 * aspeed + this.surfDrag, N0 = this.N0;
     let TFx = 0, TFy = 0, TFz = 0, Tx = 0, Ty = 0, Tz = 0, grounded = 0, skid = 0, spin = 0; const cs = Math.cos(this.steer), sn = Math.sin(this.steer);
     // Wheelspin on offer in a bend (the power slide). It is the driver's while the key is held into the slide; let go or steer out of it and the car hooks up.

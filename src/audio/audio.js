@@ -773,6 +773,55 @@ class EngineSound {
 }
 
 // ---------------------------------------------------------------------------
+// An electric car: no idle and no gears. A motor whine that climbs with road speed and swells under load, the fainter
+// whine of the motor taking charge back when the pedal is lifted, and the low hum such cars make for people on foot
+// at walking pace. Same interface as EngineSound; `rpm` is the share of top speed.
+// ---------------------------------------------------------------------------
+class ElectricSound {
+  constructor(engine, profile) { this.e = engine; this.pitch = clamp(num(profile?.pitch, 1), 0.4, 2.5); this.built = false; this.disposed = false; this.mode = null; }
+  _build() {
+    const e = this.e, ctx = e.ctx, g = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
+    const f = (type, freq, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = freq; n.Q.value = q; return n; };
+    const osc = (type, hz) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = hz; return o; };
+    const w1 = osc('sine', 200), w2 = osc('triangle', 404), w3 = osc('sawtooth', 1200), hum1 = osc('sine', 392), hum2 = osc('sine', 494);
+    const whine = g(0), w3F = f('bandpass', 2600, 4), lp = f('lowpass', 5200, 0.6), humG = g(0), out = g(0);
+    w1.connect(g(0.55)).connect(whine); w2.connect(g(0.2)).connect(whine); w3.connect(w3F).connect(g(0.12)).connect(whine); whine.connect(lp).connect(out);
+    hum1.connect(g(0.5)).connect(humG); hum2.connect(g(0.35)).connect(humG); humG.connect(out);
+    const noise = ctx.createBufferSource(); noise.buffer = e.buffers.pink; noise.loop = true;
+    const windF = f('bandpass', 420, 0.5), windG = g(0); noise.connect(windF).connect(windG).connect(out);   // air and tyres: most of what an electric car sounds like at speed
+    const send = g(0.1); send.connect(e.reverbSfx);
+    const t = ctx.currentTime; for (const o of [w1, w2, w3, hum1, hum2]) o.start(t); noise.start(t, rand(0, e.buffers.pink.duration * 0.9));
+    this.n = { w1, w2, w3, w3F, whine, humG, windF, windG, out, send, noise, hum1, hum2 }; this.all = [w1, w2, w3, w3F, whine, lp, hum1, hum2, humG, noise, windF, windG, out, send];
+    this.lastT = t; this.th = 0; this.built = true; e._engines.add(this);
+  }
+  update(state = {}) {
+    if (this.disposed || !this.e.ready) return; if (!this.built) this._build();
+    const n = this.n, ctx = this.e.ctx, pos = state.position || null, dop = clamp(num(state.doppler, 1), 0.75, 1.3), mode = pos ? 'world' : 'player';
+    if (mode !== this.mode) {
+      n.out.disconnect(); n.send.disconnect(); n.send.connect(this.e.reverbSfx);
+      if (pos) { if (!this.panner) { this.panner = makePanner(ctx); this.panner.connect(this.e.bus.engine); } placePanner(ctx, this.panner, pos, false); n.out.connect(this.panner); this.panner.connect(n.send); }
+      else { n.out.connect(this.e.bus.engine); n.out.connect(n.send); }
+      this.mode = mode;
+    } else if (pos) placePanner(ctx, this.panner, pos, true);
+    const now = ctx.currentTime, dt = Math.min(0.1, Math.max(0, now - this.lastT)); this.lastT = now;
+    const sp = clamp(state.rpm), th = clamp(state.throttle); this.th = damp1(this.th, th, dt); const lift = clamp(this.th - th) + (1 - th) * clamp(sp * 5) * 0.25;   // lifted off: the motor is a generator
+    const base = (150 + 2300 * Math.pow(sp, 0.8)) * this.pitch * dop;
+    glide(ctx, n.w1.frequency, base, 0.06); glide(ctx, n.w2.frequency, base * 2.02, 0.06); glide(ctx, n.w3.frequency, base * 6.01, 0.06); glide(ctx, n.w3F.frequency, clamp(base * 6, 900, 7000), 0.08);
+    glide(ctx, n.whine.gain, clamp(sp * 8) * (0.04 + 0.34 * th + 0.14 * lift) + 0.1 * th * clamp(1 - sp * 6), 0.08);
+    glide(ctx, n.humG.gain, clamp(sp * 40) * clamp(1 - sp * 7) * 0.09, 0.2); glide(ctx, n.hum1.frequency, 392 * (1 + sp * 2.2), 0.2); glide(ctx, n.hum2.frequency, 494 * (1 + sp * 2.2), 0.2);
+    const road = pos ? clamp(Math.abs(num(state.speed, 0)) / 32) : sp * 0.5; glide(ctx, n.windG.gain, road * (0.3 + 0.9 * road) * 0.5, 0.15); glide(ctx, n.windF.frequency, (380 + 900 * road) * dop, 0.15);
+    glide(ctx, n.out.gain, (pos ? 0.2 * clamp(num(state.level, 1)) : 0.24), 0.09);
+  }
+  dispose() {
+    if (this.disposed) return; this.disposed = true; if (!this.built) return;
+    const t = this.e.ctx.currentTime; this.n.out.gain.cancelScheduledValues(t); this.n.out.gain.setTargetAtTime(0, t, 0.04);
+    this.n.w1.onended = () => { for (const node of this.all) node.disconnect(); this.panner?.disconnect(); };
+    for (const s of [this.n.w1, this.n.w2, this.n.w3, this.n.hum1, this.n.hum2, this.n.noise]) s.stop(t + 0.3);
+    this.e._engines.delete(this);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Two-tone hi-lo siren
 // ---------------------------------------------------------------------------
 class Siren {
@@ -1577,7 +1626,7 @@ export class AudioEngine {
     }
   }
 
-  createEngine(profile) { return new EngineSound(this, profile); }
+  createEngine(profile) { return profile?.type === 'electric' ? new ElectricSound(this, profile) : new EngineSound(this, profile); }
 
   createSiren(position) { return new Siren(this, position); }
 

@@ -792,6 +792,7 @@ export class UI {
         h.revBar.classList.toggle('redline', v > 52);
       });
       on('vname', s.vehicleName, text(h.vname));
+      on('ev', !!s.electric, (v) => { h.fuelBar.classList.toggle('ev', v); h.fuelBar.firstElementChild.textContent = v ? '0' : 'E'; h.fuelBar.lastElementChild.textContent = v ? '100%' : 'F'; });   // a battery, not a tank
       on('fuel', Math.round(clamp01(s.fuel ?? 1) * 100), (v) => { h.fuel.style.transform = `scaleX(${v / 100})`; h.fuelBar.classList.toggle('low', v < 15); h.fuelBar.classList.toggle('empty', v <= 0); });
       on('vhealth', Math.round(clamp01(s.vehicleHealth ?? 1) * 100), (v) => {
         h.vhealth.style.transform = `scaleX(${v / 100})`;
