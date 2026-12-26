@@ -164,7 +164,7 @@ export class CameraRig {
         this.punch = damp(this.punch, clamp((v.aLong || 0) * 0.35, -1, 2.2), 3, dt); }
       want = v.spec.len * 1.05 + 2.4 + Math.min(2.2, sp * 0.035); tx = v.x + this.ox; ty = this.camY + v.spec.hgt * 0.72 + 0.45; tz = v.z + this.oz; shoulder = 0;
     } else { const k = p.char.k, py = p.pos.y; this.footY = this.rigV || this.footY === undefined || Math.abs(py - this.footY) > 1.2 ? py : damp(this.footY, py, p.grounded ? 14 : 30, dt); this.rigV = null;   // a kerb or a step is taken by the eye over a few frames, not in one
-      want = lerp(g.interiors?.in ? 2.3 : 3.5, 1.75, this.aimBlend); tx = p.pos.x; ty = this.footY + (1.56 - p.char.crouch * 0.42) * k; tz = p.pos.z; shoulder = lerp(0.42, 0.62, this.aimBlend); }
+      want = lerp(g.interiors?.in || g.homes?.cur ? 2.3 : 3.5, 1.75, this.aimBlend); tx = p.pos.x; ty = this.footY + (1.56 - p.char.crouch * 0.42) * k; tz = p.pos.z; shoulder = lerp(0.42, 0.62, this.aimBlend); }
     const cp = Math.cos(this.pitch), lx = Math.sin(this.yaw) * cp, ly = Math.sin(this.pitch), lz = Math.cos(this.yaw) * cp; const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw);
     // shoulder offset (checked against walls)
     if (shoulder) { const free = g.physics.sweepSphere(tx, ty, tz, rx, 0, rz, shoulder + 0.15, GROUPS.qCamera); const so = Math.max(0, Math.min(shoulder, free - 0.12)); tx += rx * so; tz += rz * so; }

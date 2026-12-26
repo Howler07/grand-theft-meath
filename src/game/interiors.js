@@ -64,7 +64,7 @@ export class Geo {
     let at = a0; for (const h of holes.slice().sort((p, q) => p[0] - q[0])) { piece(at, h[0], y0, y1); piece(h[0], h[1], y0, h[2]); piece(h[0], h[1], h[3], y1); at = h[1]; } piece(at, a1, y0, y1);
   }
   meshes(mats) {
-    const out = []; for (const name in this.m) { const B = this.m[name], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.i); const m = new THREE.Mesh(g, mats[name]); m.receiveShadow = name !== 'pane' && name !== 'glow'; m.castShadow = false; if (name === 'pane' || name === 'frost') m.renderOrder = 3; out.push(m); }
+    const out = []; for (const name in this.m) { const B = this.m[name], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.uv, 2)); g.setIndex(B.i); const m = new THREE.Mesh(g, mats[name]); m.receiveShadow = name !== 'pane' && name !== 'glow'; m.castShadow = name === 'plaster'; if (name === 'pane' || name === 'frost') m.renderOrder = 3; out.push(m); }
     return out;
   }
 }

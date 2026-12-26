@@ -131,7 +131,7 @@ function doorAt(D, W, o, bands, seed, lit) {
   if (o.side) { for (const sx of [0, 1]) { const a = sx ? lx1 - o.side : lx0, c = sx ? lx1 : lx0 + o.side; glass(D, W, a, c, 0.45, ly1, -r, 2, seed + 0.6 + sx, lit); box(fine, W, a, c, 0, 0.45, d0, d1 - 0.01, fc, 0, F | Tp); box(fine, W, sx ? a - 0.03 : c - 0.03, sx ? a + 0.03 : c + 0.03, 0, ly1, d0, d1, fc, 0, F | Lf | Rt); } lx0 += o.side + 0.03; lx1 -= o.side + 0.03; }
   const c = col(o.c || '#22382c'), dl = -r + 0.012; const st = o.s || 'panel';
   if (o.enter) {   // a door you can walk through: the opening is left empty, and game/interiors.js hangs a leaf in it
-    box(fine, W, x0 - 0.06, x1 + 0.06, 0, 0.05, -r, 0.16, STONE, 0, F | Lf | Rt | Tp); if (o.canopy) { const cc = col(o.canopy === true ? '#3a3d42' : o.canopy); box(D.trim, W, x0 - 0.25, x1 + 0.25, y1 + 0.12, y1 + 0.2, 0, 0.75, cc, 0, ALL); } return; }
+    box(fine, W, x0 - 0.06, x1 + 0.06, 0, 0.05, -r, 0.16, STONE, 0, F | Lf | Rt | Tp); if (o.sur) { const sc = col(o.sur), sw = o.sw || 0.13, sd = 0.028; box(fine, W, x0 - sw, x0, 0, y1 + sw, 0, sd, sc, 0, F | Lf | Tp); box(fine, W, x1, x1 + sw, 0, y1 + sw, 0, sd, sc, 0, F | Rt | Tp); box(fine, W, x0, x1, y1, y1 + sw, 0, sd, sc, 0, F | Tp); } if (o.canopy) { const cc = col(o.canopy === true ? '#3a3d42' : o.canopy); box(D.trim, W, x0 - 0.25, x1 + 0.25, y1 + 0.12, y1 + 0.2, 0, 0.75, cc, 0, ALL); } return; }
   const w = lx1 - lx0, hh = ly1, pc = mul(c, 0.78), pin = 0.11;
   if (st === 'patio') {   // sliding or french doors on to the garden: two glazed leaves, a low threshold, a handle on the meeting stile
     const xm = (lx0 + lx1) / 2, sw = 0.07; glass(D, W, lx0, lx1, 0.06, ly1, -r + 0.004, 0, seed + 0.9, lit);
@@ -497,30 +497,19 @@ export function wallFittings(D, W, role, kind, L, H, levels, gH, open, h) {
 // ---------- glass with a room behind it ----------
 // Each pane carries its size, a random number and a kind (0 house, 1 shop, 2 obscured door glass). The fragment shader follows the view ray into an
 // imaginary room behind the pane and shades its walls, floor, ceiling and curtains, so windows have depth and change as you walk past.
-export function createGlassMaterial() {
+export function createGlassMaterial(shopArt) {
   const mat = new THREE.MeshStandardMaterial({ color: 0x06080a, roughness: 0.05, metalness: 0, envMapIntensity: 1.5 });
   const U = mat.userData; U.uDay = { value: 1 }; U.uLit = { value: 0 };
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uDay = U.uDay; sh.uniforms.uLit = U.uLit;
+    sh.uniforms.uDay = U.uDay; sh.uniforms.uLit = U.uLit; sh.uniforms.uShop = { value: shopArt };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color;\nattribute float aLit;\nvarying vec3 vGW;\nvarying vec3 vGN;\nvarying vec4 vWin;\nvarying float vLit;\nvarying vec2 vLoc;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz; vGN = normalize( mat3( modelMatrix ) * normal ); vWin = color; vLit = aLit; vLoc = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uDay; uniform float uLit; varying vec3 vGW; varying vec3 vGN; varying vec4 vWin; varying float vLit; varying vec2 vLoc;
+      uniform float uDay; uniform float uLit; uniform sampler2D uShop; varying vec3 vGW; varying vec3 vGN; varying vec4 vWin; varying float vLit; varying vec2 vLoc;
       float gtmH( float n ) { return fract( sin( n * 91.345 ) * 47453.5453 ); }
-      // the wall of a shop, by the sort of shop: 0 shelves of stock, 1 clothes on rails, 2 a cafe counter and menu boards, 3 an office
-      vec3 gtmShop( float sty, float u, float yy, float seed, vec3 wallC, float r1, float r2, float r3 ) { vec3 c = wallC * 0.75;
-            if ( sty > 2.5 ) { c = vec3( 0.78, 0.79, 0.8 ) * ( 0.85 + 0.15 * r1 );
-              if ( yy < 0.78 ) c = mix( vec3( 0.3, 0.24, 0.18 ), vec3( 0.2, 0.22, 0.26 ), r2 );
-              else { vec2 cd = vec2( fract( u * 2.4 + r3 ), fract( ( yy - 0.95 ) * 1.9 ) ); if ( yy > 0.95 && yy < 2.5 && cd.x > 0.14 && cd.x < 0.86 && cd.y > 0.12 && cd.y < 0.88 ) { float id = floor( u * 2.4 + r3 ) * 3.1 + floor( ( yy - 0.95 ) * 1.9 ) * 7.7 + seed; c = cd.y > 0.45 ? mix( vec3( 0.3, 0.45, 0.6 ), vec3( 0.55, 0.5, 0.35 ), gtmH( id ) ) * ( 0.7 + 0.5 * gtmH( id + 1.0 ) ) : vec3( 0.93 ) * ( 0.85 + 0.15 * step( 0.5, fract( cd.y * 14.0 ) ) ); } } }
-            else if ( sty > 1.5 ) { c = mix( vec3( 0.5, 0.38, 0.27 ), vec3( 0.62, 0.55, 0.42 ), r1 );
-              if ( yy < 1.05 ) c = vec3( 0.2, 0.13, 0.09 ) * ( 0.8 + 0.4 * step( 0.5, fract( u * 1.6 ) ) );
-              else if ( yy > 1.75 && yy < 2.35 ) { float bx = fract( u * 0.7 + r2 ); if ( bx > 0.08 && bx < 0.92 ) { c = vec3( 0.07, 0.08, 0.08 ); float lx = fract( bx * 3.0 ); c += step( 0.55, fract( yy * 11.0 ) ) * step( 0.1, lx ) * step( lx, 0.75 ) * vec3( 0.5, 0.48, 0.4 ) * gtmH( floor( yy * 11.0 ) + floor( bx * 3.0 ) * 4.0 + seed ); } }
-              else if ( yy > 1.1 && yy < 1.6 && fract( u * 0.9 + r3 ) < 0.3 ) c = vec3( 0.75, 0.72, 0.66 ) * ( 0.6 + 0.4 * gtmH( floor( u * 0.9 + r3 ) + seed ) ); }
-            else if ( sty > 0.5 ) { c = wallC * 0.9; float gx = u * 6.5 + r2 * 3.0, gi = floor( gx ), gr = gtmH( gi * 3.7 + seed );
-              if ( yy > 0.7 + 0.35 * gtmH( gi + 2.0 + seed ) && yy < 1.62 && fract( gx ) > 0.12 && fract( u * 0.5 + r3 ) > 0.12 ) c = mix( vec3( 0.12, 0.13, 0.17 ), vec3( gtmH( gi * 1.3 + seed ), gtmH( gi * 2.9 + seed ), gtmH( gi * 5.3 + seed ) ), 0.55 * step( 0.4, gr ) ) * 0.8 + 0.08;
-              if ( abs( yy - 1.66 ) < 0.02 ) c = vec3( 0.55 );
-              if ( yy < 0.3 ) c = wallC * 0.5; }
-            else if ( yy < 2.0 ) { float sx = floor( u * 5.5 ), sy = floor( yy * 2.6 ); float sg = gtmH( sx * 2.3 + sy * 5.1 + seed ); vec3 stock = mix( vec3( 0.2 + 0.45 * sg ), vec3( gtmH( sx * 7.1 + sy * 3.3 + seed ), gtmH( sx * 1.3 + sy * 9.1 + seed ), gtmH( sx * 5.7 + sy + seed ) ), 0.3 ) * 0.6; c = mix( vec3( 0.13, 0.12, 0.11 ), stock, step( 0.14, fract( yy * 2.6 ) ) * step( 0.1, fract( u * 5.5 ) ) * step( fract( yy * 2.6 ), 0.55 + 0.4 * sg ) ); } return c; }`)
+      // the shop picture (world/shopart.js): eight bands, 10.24 m by 2.56 m each. far is how many metres away the thing is
+      vec4 gtmArt( float band, float u, float y, float far ) { return textureLod( uShop, vec2( u / 10.24, 1.0 - ( band + 1.0 - clamp( y / 2.56, 0.006, 0.994 ) ) / 8.0 ), clamp( log2( far * 0.24 ), 0.0, 4.0 ) ); }
+      vec3 gtmShop( float sty, float u, float yy, float seed, vec3 wallC, float far ) { return yy > 2.55 ? wallC * 0.8 : gtmArt( sty, u + floor( gtmH( seed + 8.0 ) * 8.0 ) * 1.28, yy, far ).rgb; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       {
         vec3 gV = normalize( vGW - cameraPosition ), gN = normalize( vGN ), gT = vec3( gN.z, 0.0, - gN.x );
@@ -538,8 +527,8 @@ export function createGlassMaterial() {
         vec3 wallC = mix( vec3( 0.80, 0.74, 0.62 ), vec3( 0.62, 0.70, 0.74 ), r1 ) * ( 0.7 + 0.3 * r2 );
         vec3 c;
         if ( tt == tb ) { c = wallC; float fx = fract( q.x * 0.37 + r2 ); float top = - fl + mix( 0.8 + r3 * 0.9, 2.0, shop ); if ( q.y < top && fx < mix( 0.55, 0.9, shop ) ) c *= mix( vec3( 0.42, 0.34, 0.28 ), vec3( 0.75 ), shop * step( 0.5, fract( q.y * 2.1 ) ) ); if ( shop < 0.5 && q.y > top + 0.25 && q.y < top + 0.85 && fx > 0.15 && fx < 0.4 ) c = vec3( 0.25, 0.3, 0.36 ) + r3 * 0.3;
-          if ( shop > 0.5 ) c = gtmShop( sty, q.x, q.y + fl, seed, wallC, r1, r2, r3 ); }
-        else if ( tt == tx ) c = shop > 0.5 ? gtmShop( sty > 2.5 ? 0.0 : sty, q.z * 1.0 + 3.0, q.y + fl, seed + 9.0, wallC, r1, r2, r3 ) * 0.8 : wallC * 0.8;
+          if ( shop > 0.5 ) c = gtmShop( sty, q.x, q.y + fl, seed, wallC, tt + length( vGW - cameraPosition ) ); }
+        else if ( tt == tx ) c = shop > 0.5 ? gtmShop( sty, q.z + 3.0, q.y + fl, seed + 9.0, wallC, tt + length( vGW - cameraPosition ) ) * 0.8 : wallC * 0.8;
         else c = rd.y > 0.0 ? mix( vec3( 0.85 ), vec3( 0.5 ) + 1.5 * step( 0.78, fract( q.z * 0.42 + 0.2 ) ) * step( fract( q.x * 0.45 + r2 ), 0.62 ), shop ) : mix( vec3( 0.34, 0.25, 0.17 ), vec3( 0.5, 0.48, 0.45 ), shop );
         float dep = exp( - q.z * mix( 0.42, 0.16, shop ) );
         float lamp = vLit * uLit;
@@ -555,20 +544,9 @@ export function createGlassMaterial() {
           else if ( r1 < 0.22 && cp.y > gh * ( 0.45 + r2 * 0.4 ) ) { cover = 1.0; cc = vec3( 0.88, 0.86, 0.8 ) * ( 0.85 + 0.15 * step( 0.5, fract( cp.y * 28.0 ) ) ); }
         }
         // what a shop puts in its window, half a metre behind the glass (cards hang right against it): seen from along the street this is what fills the pane
-        if ( shop > 0.5 ) {
-          if ( sty > 2.5 ) { vec3 kp = ro + rd * ( 0.06 / rd.z ); vec2 cd = vec2( fract( kp.x * 2.6 + r3 ), fract( ( kp.y - 0.25 ) * 2.2 ) );
-            if ( kp.y > 0.25 && kp.y < 1.6 && kp.x > 0.12 && kp.x < gw - 0.12 && cd.x > 0.1 && cd.x < 0.9 && cd.y > 0.1 && cd.y < 0.9 ) { float id = floor( kp.x * 2.6 + r3 ) * 3.1 + floor( ( kp.y - 0.25 ) * 2.2 ) * 7.7 + seed; cover = 1.0;
-              cc = cd.y > 0.42 ? mix( vec3( 0.3, 0.45, 0.6 ), vec3( 0.55, 0.5, 0.35 ), gtmH( id ) ) * ( 0.7 + 0.5 * gtmH( id + 1.0 ) ) : vec3( 0.9 ) * ( 0.8 + 0.2 * step( 0.5, fract( cd.y * 16.0 ) ) ); } }
-          else { vec3 dp = ro + rd * ( 0.5 / rd.z ); float du = dp.x * 1.7 + r2 * 5.0, di = floor( du ), df = fract( du ), dh = gtmH( di * 2.7 + seed ), dk = gtmH( di * 6.1 + seed + 2.0 );
-            vec3 hue = vec3( gtmH( di * 1.3 + seed ), gtmH( di * 2.9 + seed ), gtmH( di * 5.3 + seed ) );
-            if ( dp.y < 0.06 ) { cover = 1.0; cc = vec3( 0.42, 0.4, 0.37 ); }
-            else if ( sty > 1.5 ) { if ( dk > 0.72 && abs( df - 0.5 ) < 0.3 && dp.y < 1.0 ) { cover = 1.0; cc = vec3( 0.06, 0.07, 0.07 ) + 0.5 * step( 0.6, fract( dp.y * 9.0 ) ) * step( abs( df - 0.5 ), 0.22 ) * step( 0.25, dp.y ); }
-              else if ( dk < 0.45 && ( ( abs( dp.y - 0.3 ) < 0.025 && abs( df - 0.5 ) < 0.36 ) || ( dp.y < 0.3 && abs( df - 0.5 ) < 0.03 ) ) ) { cover = 1.0; cc = vec3( 0.3, 0.22, 0.15 ); } }
-            else if ( sty > 0.5 ) { if ( dk > 0.3 ) { float ax2 = abs( df - 0.5 );
-                if ( ( dp.y > 0.5 && dp.y < 1.22 && ax2 < 0.19 - 0.05 * smoothstep( 0.9, 0.6, dp.y ) ) ) { cover = 1.0; cc = mix( vec3( 0.2, 0.22, 0.28 ), hue, 0.5 ) * ( 0.75 + 0.25 * sin( df * 40.0 ) ); }
-                else if ( length( vec2( ax2 * 0.59, dp.y - 1.36 ) ) < 0.085 || ( dp.y > 1.2 && dp.y < 1.3 && ax2 < 0.05 ) ) { cover = 1.0; cc = vec3( 0.72, 0.68, 0.62 ); }
-                else if ( dp.y < 0.5 && ax2 < 0.025 ) { cover = 1.0; cc = vec3( 0.12 ); } } }
-            else if ( dk > 0.22 && df > 0.1 && df < 0.9 && dp.y < 0.12 + dh * 0.7 ) { cover = 1.0; cc = mix( vec3( 0.55, 0.5, 0.42 ), hue, 0.55 ) * ( 0.8 + 0.2 * step( 0.5, fract( dp.y * 5.0 + dh ) ) ); } } }
+        if ( shop > 0.5 ) { float back = sty > 2.5 ? 0.06 : 0.5; vec3 dp = ro + rd * ( back / rd.z );
+          if ( sty < 2.5 && dp.y < 0.05 ) { cover = 1.0; cc = vec3( 0.42, 0.4, 0.37 ); }
+          else if ( dp.y > 0.0 && dp.y < 2.5 && dp.x > 0.05 && dp.x < gw - 0.05 ) { vec4 a = gtmArt( 4.0 + sty, dp.x + r2 * 10.0, dp.y - ( sty < 2.5 ? 0.05 : 0.0 ), back + length( vGW - cameraPosition ) ); cover = smoothstep( 0.25, 0.75, a.a ); cc = a.rgb / max( a.a, 0.2 ); } }
         vec3 curLit = cc * ( mix( 0.3, 0.42, shop ) * uDay + lamp * warm * 0.55 );
         vec3 outC = mix( room, curLit, cover );
         outC = mix( outC, vec3( 0.55, 0.58, 0.6 ) * ( 0.22 * uDay + lamp * 0.6 ), frost );
@@ -582,6 +560,6 @@ export function createGlassMaterial() {
         float lim = clamp( ( 8.0 + sk * 5.0 - vGW.y ) / 13.0, 0.02, 0.75 );
         reflectedLight.indirectSpecular *= mix( vec3( 0.2, 0.19, 0.18 ), vec3( 1.0 ), smoothstep( lim - 0.03, lim + 0.03, gR.y ) ); }`);
   };
-  mat.customProgramCacheKey = () => 'gtm-glass3d-c';
+  mat.customProgramCacheKey = () => 'gtm-glass3d-d';
   return mat;
 }

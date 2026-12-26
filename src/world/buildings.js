@@ -345,7 +345,7 @@ function applyMeasured(S, BD) {
 function detailedWalls(D, b, X, Z, n, S, h, levels, gH, uH, edgeInfo, longestRear, BD, rr, er, er2, nameGen) {
   const st = Object.assign(autoStyle(S.kind, er, er2, rr), BD && BD.style);
   const um = S.mat3 || MAT3[S.upper] || 'renderWall', gm = S.matG3 || S.mat3 || MAT3[S.ground] || 'renderWall';
-  const BR = [0.97, 0.93, 0.9]; const uc = um === 'renderWall' || S.mat3 ? S.tint : um === 'brickWall' ? BR : [1, 1, 1], gc = S.tintG3 || (gm === 'renderWall' ? (um === 'renderWall' ? S.tint : [0.9, 0.88, 0.82]) : gm === um ? uc : gm === 'brickWall' ? BR : [1, 1, 1]);
+  const BR = [[0.97, 0.93, 0.9], [1.06, 0.9, 0.74], [0.8, 0.8, 0.82], [1.12, 1.02, 0.82], [0.9, 0.78, 0.74]][Math.floor(er * 4.999)] || [0.97, 0.93, 0.9]; const uc = um === 'renderWall' || S.mat3 ? S.tint : um === 'brickWall' ? BR : [1, 1, 1], gc = S.tintG3 || (gm === 'renderWall' ? (um === 'renderWall' ? S.tint : [0.9, 0.88, 0.82]) : gm === um ? uc : gm === 'brickWall' ? BR : [1, 1, 1]);
   const H = h + (b.r === 0 ? S.parapet || 0 : 0);
   const bands = gm === um && gc === uc || levels === 1 ? [{ y0: 0, y1: H + 1, mat: levels === 1 ? gm : um, c: levels === 1 ? gc : uc }] : [{ y0: 0, y1: gH, mat: gm, c: gc }, { y0: gH, y1: H + 1, mat: um, c: uc }];
   let fi = b.f; if (fi < 0 || !edgeInfo[fi]) { let best = 0; for (let i = 0; i < n; i++) if (edgeInfo[i] && edgeInfo[i].L > best) { best = edgeInfo[i].L; fi = i; } }

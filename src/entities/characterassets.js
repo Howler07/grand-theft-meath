@@ -28,6 +28,29 @@ export const people = { ready: false, avatars: new Map(), clips: { m: {}, f: {} 
 const _c = new THREE.Color(); const rgb = h => { _c.set(h); return [Math.sqrt(_c.r), Math.sqrt(_c.g), Math.sqrt(_c.b)]; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+// Skin, cloth and hair out of one picture per person. Skin is told from cloth by its colour: it keeps a soft sheen, and light that
+// only half reaches it (the edge of a shadow, a cheek turning away) goes warm, as it does through real skin. Cloth gets a fine
+// weave close up and a little down on its edges. Hair is thinned out at the tips instead of being cut off along a line.
+function dress(m) {
+  m.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      vec3 pA = diffuseColor.rgb; float pg = 1.0 - pA.g / max( pA.r, 1e-3 ), pb = 1.0 - pA.b / max( pA.g, 1e-3 );
+      float pSkin = smoothstep( 0.14, 0.26, pg ) * ( 1.0 - smoothstep( 0.66, 0.8, pg ) ) * smoothstep( 0.12, 0.26, pb ) * smoothstep( 0.02, 0.07, pA.r );
+      { vec2 w = vMapUv * 620.0; float f = 1.0 - smoothstep( 0.25, 0.8, max( fwidth( w.x ), fwidth( w.y ) ) ); float t = sin( w.x * 6.2832 ) * sin( w.y * 6.2832 ); diffuseColor.rgb *= ( 1.0 + t * 0.09 * f * ( 1.0 - pSkin ) ) * mix( 1.0, 0.9, pSkin ); }`)
+      .replace('#include <alphatest_fragment>', `{ float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5; diffuseColor.a = smoothstep( 0.16, 0.82, diffuseColor.a + n * 0.22 * step( diffuseColor.a, 0.94 ) ); if ( diffuseColor.a < 0.06 ) discard; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix( max( roughnessFactor, 0.62 ), clamp( roughnessFactor * 0.82, 0.36, 0.58 ), pSkin );')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 vw = normalize( vViewPosition ); float nv = dot( normal, vw ); if ( nv < 0.12 ) normal = normalize( normal + vw * ( 0.12 - nv ) * 1.6 ); }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+      { float full = dot( directionalLights[ 0 ].color, vec3( 0.333 ) ) * dot( diffuseColor.rgb, vec3( 0.333 ) ) * RECIPROCAL_PI, l = clamp( dot( reflectedLight.directDiffuse, vec3( 0.333 ) ) / max( full, 1e-4 ), 0.0, 1.0 ), k = 4.0 * l * ( 1.0 - l ) * pSkin;
+        reflectedLight.directDiffuse *= mix( vec3( 1.0 ), vec3( 1.32, 0.96, 0.84 ), k ); reflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), vec3( 1.07, 0.99, 0.95 ), pSkin ); }
+      #endif
+      { float rim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 ); reflectedLight.indirectDiffuse *= 1.0 + rim * 0.45 * ( 1.0 - pSkin ); }`);
+  };
+  m.customProgramCacheKey = () => 'gtm-person';
+}
+
 let pending = null;
 // Resolves true when everything is in memory, false when the procedural characters should be used instead. Never rejects.
 export function loadPeople(renderer, onProgress) {
@@ -47,7 +70,7 @@ async function load(renderer, onProgress) {
     if (!g) return; const [name, sex, roles, age, hair, top, skin] = CAST[i], lods = []; let material = null, height = 1.75;
     g.scene.traverse(o => { if (!o.isMesh) return; lods[o.name.startsWith('lod1') ? 1 : 0] = o.geometry; material = o.material; });
     lods[0].computeBoundingBox(); height = lods[0].boundingBox.max.y; for (const L of lods) L.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.0);
-    material.side = THREE.DoubleSide; material.alphaToCoverage = true; material.normalScale.set(0.9, 0.9); const an = Math.min(4, renderer?.capabilities.getMaxAnisotropy() || 1);
+    material.side = THREE.DoubleSide; material.alphaToCoverage = true; material.normalScale.set(0.9, 0.9); if (!IS_TOUCH) dress(material); const an = Math.min(4, renderer?.capabilities.getMaxAnisotropy() || 1);
     for (const t of [material.map, material.normalMap, material.roughnessMap]) if (t) { t.anisotropy = an; renderer?.initTexture(t); }
     const av = { name, sex, roles: roles.split(' '), age, hair: rgb(hair), top: rgb(top), skin, height, lods, material, users: 0 }; people.avatars.set(name, av);
     // A child has her own, smaller skeleton: her bind pose is read from her file, and she gets her own copy of the women's clips

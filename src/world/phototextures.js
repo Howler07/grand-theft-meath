@@ -8,7 +8,7 @@ const SETS = {
   asphalt: ['asphalt', 3], asphaltOld: ['asphalt', 4.3], pavement: ['footpath', 2.4], paving: ['paving', 3.5], kerb: ['kerb', 1.1],
   concrete: ['concrete', 3], grass: ['grass', 2.1], meadow: ['grass', 2.9], field: ['soil', 2.6], forestFloor: ['woodland', 3], bank: ['woodland', 3],
   gravel: ['gravel', 2], slate: ['slate', 2.9], bark: ['bark', 1],
-  brickWall: ['brick', 2.5], renderWall: ['render', 2.0], stone: ['stonewall', 2.5],
+  brickWall: ['brick', 2.5], renderWall: ['render', 2.0], stone: ['stonewall', 2.1],
   dash: ['dash', 1.6], rooftile: ['rooftile', 3.0],
 };
 

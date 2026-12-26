@@ -21,7 +21,7 @@ const any = a => a[Math.floor(Math.random() * a.length)];
 // ---- what a shop sells: [name, price, health, line]
 const FOOD = {
   fuel: [['Chicken fillet roll', 6, 60, 'Spicy or plain? Plain. Right you are.'], ['Breakfast roll', 5.5, 45, 'Two sausages, two rashers, the works.'], ['Sausage roll', 2.5, 20, 'Mind, it is hot.'], ['Coffee', 3.2, 12, 'Machine is behind you. I will ring it in.'], ['Crisps and a bar', 3, 15, 'Lunch of champions.']],
-  pub: [['Toasted special', 7, 55, 'Ham, cheese, tomato and onion. Five minutes.'], ['Bowl of soup and brown bread', 6, 45, 'Vegetable today.'], ['Bag of peanuts', 2, 10, 'There you go.'], ['Pot of tea', 3, 12, 'Milk is on the counter.']],
+  pub: [['Pint of stout', 6, 15, 'Let it settle now. There is no rush on it.'], ['Toasted special', 7, 55, 'Ham, cheese, tomato and onion. Five minutes.'], ['Bowl of soup and brown bread', 6, 45, 'Vegetable today.'], ['Bag of peanuts', 2, 10, 'There you go.'], ['Pot of tea', 3, 12, 'Milk is on the counter.']],
 };
 const SAY = {
   hello: ['Well. What can I get you?', 'How are things? What will it be?', 'Grand day for it. What are you after?'],
@@ -124,7 +124,7 @@ class Room {
     const nx = Math.max(1, Math.round(W / 3.4)), nd = Math.max(1, Math.round(DP / 3.6));
     for (let i = 0; i < nx; i++) for (let j = 0; j < nd; j++) { const u = (i + 0.5) * W / nx, d = (j + 0.5) * DP / nd; if (K === 'pub') { G.cyl('glow', u, d, CH - 0.42, CH - 0.24, 0.16, 0.08, '#ffe2b0', 12, false); G.beam('metal', [u, CH - 0.24, d], [u, CH, d], 0.012, '#2a2a2a'); } else G.box('glow', u - 0.6, u + 0.6, CH - 0.012, CH - 0.004, d - 0.15, d + 0.15, '#fffaf0'); }
     const pick = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nd; j++) pick.push([(i + 0.5) * W / nx, (j + 0.5) * DP / nd]); const step = Math.max(1, Math.ceil(pick.length / 4));
-    for (let i = 0; i < pick.length; i += step) this.lamps.push([pick[i][0], pick[i][1], K === 'pub' ? 5 : 7, Math.max(8, Math.min(W, DP) * 0.9)]);
+    for (let i = 0; i < pick.length; i += step) this.lamps.push([pick[i][0], pick[i][1], K === 'pub' ? 9 : 7, Math.max(8, Math.min(W, DP) * 0.9)]);
   }
   // the doors: a hinged leaf, or a pair of sliding glass ones where the doorway is wide
   hang(M) {
@@ -173,6 +173,40 @@ class Room {
     const l = this.front.lights[0]; if (l) G.pic(8, 'd-', SET + 0.03, l.u0 + 0.3, Math.min(l.u1 - 0.3, l.u0 + 1.3), l.y0 + 0.5, l.y0 + 1.5, 'shopart');
   }
 
+  // ---- a pub: a long bar across the back, tables and settles along the windows, a fire, a pool table, the match on the telly
+  pub(G) {
+    const S = this.solids, W = this.W, B = this.DP - 0.2, CH = this.CH, R = W - 0.2, solid = (...a) => S.push(a), OAK = '#5a3a22', DK = '#3a2516', LEA = '#6b1f24', door = this.front.doors[0], dm = (door.u0 + door.u1) / 2;
+    // panelling round the walls to the height of a chair back
+    for (const [a, b] of [[0.2, 0.225], [R - 0.025, R]]) { G.box('wood', a, b, 0.03, 1.15, 0.27, B, OAK, 'y-'); G.box('wood', a - 0.01, b + 0.01, 1.15, 1.19, 0.27, B, DK); } G.box('wood', 0.2, R, 0.03, 1.15, B - 0.025, B, OAK, 'y-'); for (let d = 0.8; d < B - 0.3; d += 0.62) for (const u of [0.225, R - 0.031]) G.box('wood', u, u + 0.006, 0.12, 1.08, d, d + 0.03, DK);
+    // the bar
+    const b0 = 3.2, b1 = 10.2, bd = B - 2.0; G.box('wood', b0, b1, 0.03, 1.06, bd, bd + 0.55, OAK, 'y-'); for (let u = b0 + 0.1; u < b1 - 0.5; u += 0.7) G.box('wood', u, u + 0.56, 0.16, 0.92, bd - 0.012, bd, DK); G.box('wood', b0 - 0.06, b1 + 0.06, 1.06, 1.11, bd - 0.1, bd + 0.6, '#7a4e2c'); G.beam('metal', [b0, 0.2, bd - 0.14], [b1, 0.2, bd - 0.14], 0.045, '#c9a24a'); solid(b0, b1, 0, 1.12, bd - 0.05, bd + 0.55); G.box('wood', b0, b0 + 0.5, 0.03, 1.06, bd + 0.55, B, OAK, 'y-'); solid(b0, b0 + 0.5, 0, 1.12, bd + 0.55, B);
+    for (const u of [5.0, 5.3, 5.6, 8.0, 8.3]) { G.box('metal', u - 0.03, u + 0.03, 1.11, 1.34, bd + 0.22, bd + 0.28, '#c9a24a'); G.box('paint', u - 0.045, u + 0.045, 1.34, 1.5, bd + 0.18, bd + 0.24, ['#111111', '#8c1f1f', '#1f5a36', '#111111', '#c98a1a'][Math.round((u - 5) / 0.3) % 5]); G.beam('metal', [u, 1.3, bd + 0.22], [u, 1.24, bd + 0.12], 0.02, '#c5c8cc'); } G.box('fabric', 4.85, 5.75, 1.11, 1.118, bd - 0.02, bd + 0.16, '#1f5a36'); G.box('fabric', 7.85, 8.45, 1.11, 1.118, bd - 0.02, bd + 0.16, '#74202c');
+    const pint = (u, d, y, f) => { G.cyl('ceramic', u, d, y, y + 0.115 * f, 0.03, 0.036, '#140b08', 12); G.cyl('ceramic', u, d, y + 0.115 * f, y + 0.115 * f + 0.02, 0.036, 0.037, '#efe3c4', 12); G.cyl('pane', u, d, y, y + 0.155, 0.032, 0.041, '#ffffff', 12, false); }; pint(4.2, bd + 0.15, 1.11, 1); pint(6.9, bd + 0.1, 1.11, 0.6); pint(7.05, bd + 0.2, 1.11, 1);
+    G.box('ceramic', 6.35, 6.75, 1.11, 1.2, bd + 0.2, bd + 0.5, '#22262b'); G.box('ceramic', 6.4, 6.7, 1.2, 1.44, bd + 0.42, bd + 0.45, '#15171a'); G.pic(10, 'd+', bd + 0.455, 6.42, 6.68, 1.22, 1.42, 'glowart');
+    // back bar: bottles and mirrors under a shelf, fridges below
+    G.box('wood', b0 + 0.5, b1, 0.03, 0.95, B - 0.45, B, DK, 'y-'); G.box('wood', b0 + 0.5, b1, 0.95, 1.0, B - 0.5, B, '#7a4e2c'); solid(b0 + 0.5, b1, 0, 1.0, B - 0.45, B); for (let u = b0 + 0.7; u + 1.3 < b1; u += 1.6) { G.pic(6, 'd-', B - 0.05, u, u + 1.35, 1.05, 2.15, 'shopart'); G.box('wood', u - 0.13, u - 0.03, 1.0, 2.35, B - 0.2, B, OAK); G.pic(2, 'd-', B - 0.455, u + 0.1, u + 1.25, 0.12, 0.85, 'glowart'); } G.box('wood', b0 + 0.4, b1 + 0.1, 2.3, 2.44, B - 0.3, B, OAK);
+    for (let u = b0 + 0.75; u < b1 - 0.1; u += 0.17) G.cyl('pane', u, B - 0.35, 1.0, 1.15, 0.03, 0.04, '#ffffff', 8, false); for (let u = b0 + 0.6; u < b1; u += 1.7) { G.cyl('glow', u, bd + 0.25, 2.06, 2.24, 0.12, 0.05, '#ffd9a0', 12, false); G.beam('metal', [u, 2.24, bd + 0.25], [u, CH, bd + 0.25], 0.012, '#2a2a2a'); }
+    this.spots.keeper = this.world(6.1, bd + 1.0, {}); this.spots.keeperBack = true; this.spots.buy = this.world(6.1, bd - 0.5, {});
+    const stool = (u, d, h = 0.74) => { G.cyl('wood', u, d, h - 0.05, h - 0.02, 0.17, 0.17, DK, 14); G.cyl('fabric', u, d, h - 0.02, h + 0.02, 0.17, 0.15, LEA, 14); for (const [a, b] of [[-0.12, -0.12], [0.12, -0.12], [-0.12, 0.12], [0.12, 0.12]]) G.beam('wood', [u + a * 1.25, 0.03, d + b * 1.25], [u + a * 0.8, h - 0.05, d + b * 0.8], 0.032, DK); for (const s of [-1, 1]) G.beam('wood', [u - 0.13, 0.25, d + s * 0.13], [u + 0.13, 0.25, d + s * 0.13], 0.022, DK); solid(u - 0.15, u + 0.15, 0, h, d - 0.15, d + 0.15); }; for (const u of [3.7, 4.5, 7.4, 8.7, 9.6]) stool(u, bd - 0.5);
+    const table = (u, d, pints) => { G.cyl('wood', u, d, 0.7, 0.74, 0.36, 0.36, '#6b4428', 20); G.cyl('metal', u, d, 0.05, 0.7, 0.03, 0.03, '#1b1c1e', 8); G.cyl('metal', u, d, 0.03, 0.06, 0.22, 0.2, '#1b1c1e', 14); solid(u - 0.27, u + 0.27, 0, 0.74, d - 0.27, d + 0.27); for (const [a, b, f] of pints || []) { G.box('paint', u + a - 0.045, u + a + 0.045, 0.74, 0.743, d + b - 0.045, d + b + 0.045, '#d9c27a'); pint(u + a, d + b, 0.743, f); } };
+    // buttoned settles under the windows and up the end wall, with tables
+    const settle = (u0, u1, d0, d1, back) => { G.box('wood', u0, u1, 0.03, 0.38, d0, d1, OAK, 'y-'); G.box('fabric', u0, u1, 0.38, 0.48, d0, d1, LEA); if (back === 'd') { G.box('fabric', u0, u1, 0.48, 0.98, d0, d0 + 0.14, shade(LEA, 0.92)); G.box('wood', u0, u1, 0.98, 1.03, d0 - 0.01, d0 + 0.16, DK); } else { G.box('fabric', u0, u0 + 0.14, 0.48, 0.98, d0, d1, shade(LEA, 0.92)); G.box('wood', u0 - 0.01, u0 + 0.16, 0.98, 1.03, d0, d1, DK); } solid(u0, u1, 0, 0.98, d0, d1); };
+    settle(0.24, dm - 1.35, 0.4, 0.98, 'd'); settle(0.24, 0.8, 1.1, 3.1, 'u'); settle(dm + 1.35, R - 0.05, 0.4, 0.98, 'd'); for (const [u, d, p] of [[1.9, 1.65, [[0.1, 0.08, 1], [-0.14, -0.05, 0.4]]], [4.0, 1.65, [[0, 0.1, 0.8]]], [9.0, 1.65, [[-0.1, 0.05, 1], [0.12, -0.08, 1]]], [11.2, 1.65, []]]) { table(u, d, p); stool(u - 0.35, d + 0.62, 0.5); stool(u + 0.4, d + 0.55, 0.5); }
+    // a timber screen each side of the door
+    for (const u of [dm - 1.2, dm + 1.14]) { G.box('wood', u, u + 0.06, 0.03, 1.15, 0.3, 1.5, OAK, 'y-'); G.box('wood', u - 0.01, u + 0.07, 1.15, 1.2, 0.29, 1.52, DK); G.box('wood', u, u + 0.06, 1.85, 1.9, 0.3, 1.5, DK); G.box('wood', u, u + 0.06, 1.2, 1.85, 1.44, 1.5, DK); G.box('frost', u + 0.02, u + 0.04, 1.2, 1.85, 0.3, 1.44, '#ffffff'); solid(u, u + 0.06, 0, 1.9, 0.3, 1.5); }
+    // the fire on the end wall, with a chimney breast, mantel and a mirror
+    const f = 5.2; G.box('plaster', 0.2, 0.62, 0, CH, f - 1.0, f + 1.0, '#8f3f33'); solid(0.2, 0.62, 0, CH, f - 1.0, f + 1.0); G.box('ceramic', 0.62, 0.63, 0, 0.95, f - 0.5, f + 0.5, '#0f0d0c'); for (const s of [-1, 1]) G.box('wood', 0.62, 0.74, 0, 1.2, f + s * 0.6 - 0.1, f + s * 0.6 + 0.1, DK); G.box('wood', 0.62, 0.84, 1.2, 1.27, f - 0.85, f + 0.85, DK); G.pic(14, 'u+', 0.634, f - 0.36, f + 0.36, 0.14, 0.8, 'glowart'); for (let i = -3; i < 4; i++) G.box('metal', 0.68, 0.7, 0.08, 0.36, f + i * 0.12 - 0.008, f + i * 0.12 + 0.008, '#15161a'); G.box('metal', 0.67, 0.71, 0.34, 0.37, f - 0.42, f + 0.42, '#15161a'); G.box('ceramic', 0.62, 1.05, 0.03, 0.06, f - 0.8, f + 0.8, '#2b2c30');
+    G.box('wood', 0.62, 0.65, 1.42, 2.22, f - 0.55, f + 0.55, '#c9a24a'); G.quad('mirror', [0.655, 1.48, -(f - 0.49)], [0.655, 1.48, -(f + 0.49)], [0.655, 2.16, -(f + 0.49)], [0.655, 2.16, -(f - 0.49)], [1, 0, 0], '#e8eef2'); for (const [d, k] of [[-0.7, '#c9a24a'], [0.7, '#7fb5c9']]) G.cyl('ceramic', 0.72, f + d, 1.27, 1.45, 0.05, 0.03, k, 10); table(1.75, 5.2, [[0.05, 0.05, 1]]); stool(1.75, 4.6, 0.5); stool(1.8, 5.85, 0.5);
+    // the pool table, cues, the dart board, the telly
+    const pu = 11.4, p0 = 3.6, p1 = 5.9; G.box('wood', pu - 0.68, pu + 0.68, 0.62, 0.8, p0, p1, OAK); G.box('fabric', pu - 0.56, pu + 0.56, 0.8, 0.805, p0 + 0.12, p1 - 0.12, '#1f7a46'); for (const [a, b, c, d] of [[-0.68, -0.56, p0, p1], [0.56, 0.68, p0, p1], [-0.56, 0.56, p0, p0 + 0.12], [-0.56, 0.56, p1 - 0.12, p1]]) G.box('wood', pu + a, pu + b, 0.8, 0.85, c, d, '#7a4e2c'); for (const a of [-0.55, 0.55]) for (const d of [p0 + 0.13, (p0 + p1) / 2, p1 - 0.13]) G.cyl('ceramic', pu + a, d, 0.8, 0.852, 0.055, 0.055, '#0c0c0c', 12); for (const a of [-0.56, 0.44]) for (const d of [p0 + 0.08, p1 - 0.2]) G.box('wood', pu + a, pu + a + 0.12, 0.03, 0.62, d, d + 0.12, DK, 'y-'); solid(pu - 0.68, pu + 0.68, 0, 0.85, p0, p1);
+    for (const [a, d, k] of [[0.1, 0.5, '#d8392f'], [-0.2, 0.7, '#f2b01e'], [0.25, 0.9, '#f2b01e'], [-0.05, 1.1, '#d8392f'], [0.3, 1.5, '#d8392f'], [-0.35, 1.45, '#111111'], [0.0, 1.8, '#f4f2ea'], [-0.3, 0.42, '#f2b01e']]) { G.cyl('ceramic', pu + a, p0 + d, 0.805, 0.83, 0.014, 0.026, k, 10, false); G.cyl('ceramic', pu + a, p0 + d, 0.83, 0.857, 0.026, 0.006, k, 10); } G.beam('wood', [pu - 0.3, 0.86, p1 - 0.5], [pu + 0.5, 0.9, p1 + 0.1], 0.02, '#c9a06a'); G.box('wood', pu - 0.3, pu + 0.3, 1.86, 1.92, p0 + 0.3, p1 - 0.3, '#1f5a36'); G.box('glow', pu - 0.26, pu + 0.26, 1.85, 1.86, p0 + 0.35, p1 - 0.35, '#fff0cc'); for (const d of [p0 + 0.5, p1 - 0.5]) G.beam('metal', [pu, 1.92, d], [pu, CH, d], 0.012, '#2a2a2a');
+    G.box('wood', R - 0.05, R, 0.9, 1.9, 6.7, 7.4, DK); for (let i = 0; i < 5; i++) G.cyl('wood', R - 0.08, 6.8 + i * 0.12, 0.4, 1.85, 0.013, 0.007, '#c9a06a', 6); G.box('wood', R - 0.06, R, 1.35, 2.15, 2.5, 3.3, '#15120f'); G.pic(13, 'u-', R - 0.066, 2.56, 3.24, 1.41, 2.09, 'shopart');
+    G.box('ceramic', R - 0.09, R - 0.03, 1.6, 2.4, 4.0, 5.4, '#0a0b0d'); G.pic(12, 'u-', R - 0.095, 4.04, 5.36, 1.64, 2.36, 'glowart'); for (const [d, k] of [[1.6, '#c9b48a'], [3.4, '#2a2420'], [7.2, '#c9b48a']]) { G.box('wood', 0.225, 0.25, 1.4, 1.95, d - 0.38, d + 0.38, k); G.pic(2, 'u+', 0.252, d - 0.33, d + 0.33, 1.45, 1.9, 'print'); }
+    // the middle of the floor: two more tables and a high table by the bar
+    table(3.9, 4.5, [[0.12, 0, 0.7]]); stool(3.35, 4.55, 0.5); stool(4.2, 5.0, 0.5); stool(4.15, 3.95, 0.5); table(7.9, 4.3, [[-0.1, 0.1, 1], [0.12, 0, 0.3]]); stool(7.4, 4.6, 0.5); stool(8.45, 4.35, 0.5); stool(7.9, 3.72, 0.5);
+    this.spots.regulars = [[4.1, bd - 0.95, 0], [9.1, bd - 0.95, 0], [10.3, 5.2, 1], [12.45, 4.3, -1]].map(([u, d, s]) => { const p = this.world(u, d, {}), q = this.world(s ? pu : u, s ? 4.7 : B, {}); return { x: p.x, z: p.z, h: Math.atan2(q.x - p.x, q.z - p.z) }; });
+  }
+
   // ---- a clothes shop
   clothes(G) {
     const S = this.solids, W = this.W, DP = this.DP, CH = this.CH, B = DP - 0.2, solid = (...a) => S.push(a), R = W - 0.2, GAR = ['#1d2f55', '#7b8087', '#74202c', '#2f4f3a', '#c99a22', '#1b1c20', '#d8d4c8', '#3f8fd0', '#b8433f', '#536878'];
@@ -203,7 +237,7 @@ export class Rooms {
     if (this.M) return this.M; const Tx = textures(), self = this.self, S = sheet();
     const lit = m => { m.onBeforeCompile = sh => { sh.uniforms.uSelf = self; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSelf;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * uSelf;'); }; return m; };
     const std = (map, rough, metal = 0, rep = 1, o = {}) => { let t = map; if (map && rep !== 1) { t = map.clone(); t.repeat.set(rep, rep); t.needsUpdate = true; } return lit(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: rough, metalness: metal, ...o })); };
-    return this.M = { plaster: std(Tx.plaster, 0.93, 0, 0.6), paint: std(null, 0.5), wood: std(Tx.wood, 0.62), tile: std(Tx.tile, 0.25, 0, 1 / 0.6), fabric: std(Tx.fabric, 0.97, 0, 3), ceramic: std(null, 0.2), metal: std(null, 0.3, 0.85), mirror: std(null, 0.03, 1), shopart: std(S, 0.7),
+    return this.M = { plaster: std(Tx.plaster, 0.93, 0, 0.6), paint: std(null, 0.5), wood: std(Tx.wood, 0.62), tile: std(Tx.tile, 0.25, 0, 1 / 0.6), fabric: std(Tx.fabric, 0.97, 0, 3), ceramic: std(null, 0.2), metal: std(null, 0.3, 0.85), mirror: std(null, 0.03, 1), print: std(Tx.art, 0.8), shopart: std(S, 0.7), frost: new THREE.MeshStandardMaterial({ color: 0xf2f6f7, transparent: true, opacity: 0.55, roughness: 0.5, depthWrite: false, side: THREE.DoubleSide }),
       glowart: new THREE.MeshBasicMaterial({ map: S, vertexColors: true, toneMapped: false }), glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }),
       pane: new THREE.MeshStandardMaterial({ color: 0xcfe0e6, transparent: true, opacity: 0.12, roughness: 0.05, depthWrite: false, side: THREE.DoubleSide }) };
   }
@@ -215,12 +249,12 @@ export class Rooms {
 
   update(dt) {
     const g = this.game, p = g.player, env = g.env, cam = g.camera.position; if (!p) return;
-    while (ROOMS_PENDING.length) { const rec = ROOMS_PENDING.pop(); if (this.keys.has(rec.key)) continue; try { this.list.push(new Room(this, rec)); this.keys.add(rec.key); } catch (e) { console.warn('Room could not be built', rec.room, e); this.keys.add(rec.key); } }
+    while (ROOMS_PENDING.length) { const rec = ROOMS_PENDING.pop(); if (rec.room.kind === 'house') { g.homes?.take(rec); continue; } if (this.keys.has(rec.key)) continue; try { this.list.push(new Room(this, rec)); this.keys.add(rec.key); } catch (e) { console.warn('Room could not be built', rec.room, e); this.keys.add(rec.key); } }
     this.self.value = damp(this.self.value, 0.22 + 0.12 * (env.night || 0) + (g.quality?.lights ? 0 : 0.25), 2, dt);
     let cur = null, litRoom = null, ld = 1e9;
     for (const R of this.list) {
       const d = Math.hypot(p.pos.x - R.cx, p.pos.z - R.cz), near = d < R.rad + 38; R.group.visible = near || Math.hypot(cam.x - R.cx, cam.z - R.cz) < R.rad + 90;
-      if (near !== R.near) { R.near = near; if (near) this.staff(R); else if (R.keeper) { g.actors.remove(R.keeper); R.keeper = null; } }
+      if (near !== R.near) { R.near = near; if (near) this.staff(R); else { if (R.keeper) { g.actors.remove(R.keeper); R.keeper = null; } for (const q of R.regulars || []) if (!q.removed) g.actors.remove(q); R.regulars = null; } }
       if (R.stage === 1 && !(near && (p.state === 'foot' || p.state === 'ko') && R.inside(p.pos.x, p.pos.y, p.pos.z))) this.done(R);   // walked out of a hold-up
       if (!near) { if (R.cool > 0) { R.cool -= dt; if (R.cool <= 0) R.refill(); } continue; }
       if (R.keeper && (R.keeper.removed || !R.keeper.alive && R.keeper.t > 30)) R.keeper = null;
@@ -241,6 +275,7 @@ export class Rooms {
     const g = this.game, s = R.spots.keeper; if (!s || (R.keeper && !R.keeper.removed)) return;
     const h = Math.atan2(R.tx, R.tz) + (R.spots.keeperBack ? Math.PI / 2 : R.spots.keeperFace > 0 ? 0 : Math.PI), hd = R.spots.keeperBack ? Math.atan2(-R.ix, -R.iz) : h;
     const a = R.keeper = g.actors.spawn({ role: R.kind === 'clothes' ? 'business' : 'shopper', team: 'neutral', x: s.x, z: s.z, heading: hd, keep: true, name: 'keeper' }); a.home = s; a.idle(g.player);
+    if (R.spots.regulars && !R.regulars?.some(q => !q.removed)) R.regulars = R.spots.regulars.map((q, i) => { const m = g.actors.spawn({ role: i & 1 ? 'shopper' : 'business', team: 'neutral', x: q.x, z: q.z, heading: q.h, keep: true, name: 'regular' }); m.home = q; m.idle(); return m; });
     a.onHit = () => { if (R.rob && R.stage === 0) this.holdUp(R); };
   }
   holdUp(R) {
@@ -290,7 +325,7 @@ export class Rooms {
     }
     const b = R.spots.buy; if (!b || !k?.alive || Math.hypot(p.pos.x - b.x, p.pos.z - b.z) > 1.5) return;
     if (R.kind === 'clothes') { if (E('E Look through the rails')) this.wardrobe(R, any(SAY.clothes)); }
-    else if (E(R.stage === 2 ? 'E Talk' : 'E Buy something to eat')) { if (R.stage === 2) g.dialogue.bark(any(SAY.after), 'keeper'); else this.shop(R, any(SAY.hello)); }
+    else if (E(R.stage === 2 ? 'E Talk' : R.kind === 'pub' ? 'E Order at the bar' : 'E Buy something to eat')) { if (R.stage === 2) g.dialogue.bark(any(SAY.after), 'keeper'); else this.shop(R, any(SAY.hello)); }
   }
   // the player has left a shop that was being held up
   done(R) { R.stage = 2; R.cool = 420; if (R.keeper?.alive) R.keeper.hands = 0; if (R.alarmT > -100) { R.alarmT = -1000; this.game.police?.set(2); this.game.ui.toast('Someone has rung the Garda.', 'warn'); } }

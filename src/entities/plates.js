@@ -8,8 +8,8 @@ import { mulberry32 } from '../core/util.js';
 
 // [first year on sale, last year, how many different plates are drawn]
 const SALE = {
-  hatch: [2010, 2013, 20], saloon: [1998, 2001, 18], estate: [2004, 2007, 12], van: [2014, 2018, 14], suv: [2016, 2020, 18], fourx4: [2013, 2017, 10],
-  luxury: [2021, 2024, 6], sports: [2018, 2021, 6], police: [2016, 2019, 5], citycar: [2004, 2008, 13], tractor: [2014, 2018, 3], bus: [2008, 2012, 2], eqb: [2023, 2023, 1],
+  hatch: [2016, 2019, 20], saloon: [1998, 2001, 18], estate: [2015, 2018, 12], van: [2014, 2018, 14], suv: [2016, 2020, 18], fourx4: [2013, 2017, 10],
+  luxury: [2021, 2024, 6], sports: [2018, 2021, 6], police: [2016, 2019, 5], citycar: [2009, 2012, 13], tractor: [2014, 2018, 3], bus: [2008, 2012, 2], eqb: [2023, 2023, 1],
 };
 const COUNTIES = [['MH', 'AN MHÍ', 55, 11000, 19900], ['D', 'BAILE ÁTHA CLIATH', 21, 81000, 99900], ['LH', 'LÚ', 6, 7100, 9990], ['CN', 'AN CABHÁN', 6, 5100, 7990], ['WH', 'AN IARMHÍ', 6, 5100, 7990], ['KE', 'CILL DARA', 6, 13100, 18900]];
 const COLS = 4, ROWS = 32, CW = 256, CH = 64;

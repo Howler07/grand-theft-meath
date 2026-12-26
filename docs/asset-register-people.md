@@ -39,7 +39,7 @@ Changes to every avatar: converted from FBX to GLB; face bones merged into the h
 | Male_Adult_14 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Male_Adult_14) | `assets/models/people/male_adult_14.glb` | Pedestrians, story characters | 6842 / 1846. |
 | Male_Adult_17 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Male_Adult_17) | `assets/models/people/male_adult_17.glb` | Pedestrians, story characters | 7084 / 1912. Chest graphic painted out. |
 | Male_Adult_20 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Male_Adult_20) | `assets/models/people/male_adult_20.glb` | Pedestrians, story characters | 7120 / 1922. |
-| Police_Male_07 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Police_Male_07) | `assets/models/people/police_male_07.glb` | Pedestrians, story characters | 7597 / 2051. "POLICE" lettering changed to "PATROL". |
+| Police_Male_07 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Police_Male_07) | `assets/models/people/police_male_07.glb` | Pedestrians, story characters | 7597 / 2051. "POLICE" lettering changed to "GARDA", plain lettering with no crest. |
 | Sports_Female_02 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Sports_Female_02) | `assets/models/people/sports_female_02.glb` | Pedestrians, story characters | 8580 / 2316. |
 | Sports_Male_04 | https://github.com/microsoft/Microsoft-Rocketbox (Assets/Avatars, Sports_Male_04) | `assets/models/people/sports_male_04.glb` | Pedestrians, story characters | 7520 / 2030. |
 

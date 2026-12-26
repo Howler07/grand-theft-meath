@@ -20,6 +20,7 @@ import { Interiors } from './interiors.js';
 import { Properties } from './properties.js';
 import { DigSite } from './digsite.js';
 import { Rooms } from './rooms.js';
+import { Homes } from './homes.js';
 import { applyOutfit } from './outfits.js';
 import { TrafficSound } from '../audio/trafficsound.js';
 import { SkidMarks } from '../fx/skidmarks.js';
@@ -70,7 +71,7 @@ export function installSystems(game) {
   game.actors = new Actors(game); game.dialogue = new Dialogue(game); game.combat = new Combat(game); game.police = new Police(game); game.missions = new Missions(game); game.activities = new Activities(game);
   // chaos layer: breakable street furniture, loose pickups, visible car damage, the combo counter
   game.destruct = new Destruct(game); game.pickups = new Pickups(game); game.vdamage = new VehicleDamage(game); game.chaos = new Chaos(game);
-  game.fuel = new Fuel(game); game.garage = new Garage(game); game.interiors = new Interiors(game); game.rooms = new Rooms(game); game.properties = new Properties(game); game.dig = new DigSite(game); game.trafficSound = new TrafficSound(game); game.skids = new SkidMarks(game);
+  game.fuel = new Fuel(game); game.garage = new Garage(game); game.interiors = new Interiors(game); game.rooms = new Rooms(game); game.homes = new Homes(game); game.properties = new Properties(game); game.dig = new DigSite(game); game.trafficSound = new TrafficSound(game); game.skids = new SkidMarks(game);
   game.family = [];
   game.setFamily = () => false;
   // Breakage, pickups and car damage are decoration: if any of it ever throws, say so once and carry on without it
@@ -81,7 +82,7 @@ export function installSystems(game) {
   game.midUpdate = dt => { game.combat.update(dt); };
   let autoT = AUTOSAVE_EVERY, hintT = 4, hintN = 0;
   game.postUpdate = dt => {
-    game.actors.update(dt); game.police.update(dt); game.missions.update(dt); game.activities.update(dt); game.dialogue.update(dt); game.peds.update(dt); game.fuel.update(dt); game.garage.update(dt); game.interiors.update(dt); game.rooms.update(dt); game.properties.update(dt); game.dig.update(dt); game.trafficSound.update(dt); game.skids.update(dt); for (const f of game.family) f.update(dt);
+    game.actors.update(dt); game.police.update(dt); game.missions.update(dt); game.activities.update(dt); game.dialogue.update(dt); game.peds.update(dt); game.fuel.update(dt); game.garage.update(dt); game.interiors.update(dt); game.rooms.update(dt); game.homes.update(dt); game.properties.update(dt); game.dig.update(dt); game.trafficSound.update(dt); game.skids.update(dt); for (const f of game.family) f.update(dt);
     tickDt = dt; chaosLayer(chaosTick); hintT -= dt; if (hintT <= 0 && hintN > 0) { hintT = 28; if (game.combat.wheelUsed || game.profile.flags.wheel) { hintN = 0; game.profile.flags.wheel = 1; } else if (game.player.state === 'foot' && !game.dialogue.blocking && !game.missions.result) { hintN--; ui.hint('Tab', 'Hold for the weapon wheel · 1 to 7 quick select', 9); } }
     autoT -= dt; if (autoT <= 0) { const p = game.player; const calm = game.state === 'playing' && !game.missions.active && !game.activities.busy && game.police.level === 0 && !game.dialogue.blocking && p.control && (p.state === 'foot' || p.state === 'driving'); if (calm && game.saves.save(true)) { autoT = AUTOSAVE_EVERY; ui.toast('Autosaved', 'info'); } else autoT = 10; }
   };
@@ -141,7 +142,7 @@ export function installSystems(game) {
     if (data?.vehicle) { let v = null; try { v = game.vehicles.spawn(data.vehicle.key, p.x, p.z, p.facing, { color: data.vehicle.color, plate: data.vehicle.plate, owner: 'player' }); } catch (e) { v = null; } if (v) { v.health = data.vehicle.health ?? 1; v.fuel = data.vehicle.fuel ?? 0.8; v.loose = true; p.enterVehicle(v, true); if (data.vehicle.own) ownIn = v; } }
     game.dig.start();   /* the ground has to be there before the cars parked in it */ game.garage.start(data, fresh, ownIn, data?.vehicle?.own || 0);   // the player's own car, where it was left (a new game: at the kerb beside you)
     game.missions.start(data, fresh && !game.params.has('nostory') && !game.input.touch);   /* no opening story on a phone: it is there to explore and drive */ game.activities.start();
-    game.fuel.start(); game.interiors.start(); game.rooms.start(); game.properties.start(); if (game.profile.outfit && game.profile.outfit !== 'own') applyOutfit(game, game.profile.outfit);
+    game.fuel.start(); game.interiors.start(); game.rooms.start(); game.homes.start(); game.properties.start(); if (game.profile.outfit && game.profile.outfit !== 'own') applyOutfit(game, game.profile.outfit);
     for (const f of game.family) { const k = f.key, all = game.params.get('family'), want = all !== null ? all !== '0' : game.params.has(k) ? game.params.get(k) !== '0' : !!game.settings[k]; f.setActive(want); ui.setFamily?.(k, want); }
   };
   game.sessionEnd = () => { game.trafficSound.clear(); game.skids.clear(); for (const f of game.family) f.clear(); game.destruct.clear(); game.pickups.clear(); game.chaos.reset(); game.timeScale = 1; ui.hideHint?.(); game.missions.end(); game.activities.end(); game.dialogue.abort(); game.police.clear(true); game.actors.clear(); game.traffic.clear(); game.peds.clear(); };

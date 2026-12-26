@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { worldTime } from './foliage.js';
 import { createGlassMaterial } from './facade3d.js';
 import { weathered } from './weathershader.js';
+import { shopTexture, wearTexture } from './shopart.js';
+import { IS_TOUCH } from '../core/device.js';
 
 export function createWorldMaterials(T, env) {
   const wet = env.wetUniform; // { value: 0..1 }
@@ -11,7 +13,12 @@ export function createWorldMaterials(T, env) {
   // Ground patch: rain (darker, glossy film, standing puddles) plus large-scale variation from world-space noise so tiling never shows.
   const VARY = {
     road: `float gA = texture2D( uNoise, vGtmW * 0.0047 ).r, gB = texture2D( uNoise, vGtmW * 0.041 + 0.3 ).r, gC = texture2D( uNoise, vGtmW * 0.19 ).r;
-          diffuseColor.rgb *= 0.72 + gA * 0.36 + gB * 0.2; float gPatch = smoothstep( 0.6, 0.615, texture2D( uNoise, vGtmW.yx * 0.0113 ).r ); diffuseColor.rgb *= 1.0 - gPatch * 0.2; roughnessFactor = clamp( roughnessFactor + 0.28 + ( gC - 0.5 ) * 0.12, 0.0, 1.0 );`,
+          diffuseColor.rgb *= 0.74 + gA * 0.34 + gB * 0.07 + ( gC - 0.5 ) * 0.1; float gPatch = smoothstep( 0.6, 0.615, texture2D( uNoise, vGtmW.yx * 0.0113 ).r ); diffuseColor.rgb *= 1.0 - gPatch * 0.13;
+          // cracks, crazing, oil and tar bands; how worn the road is changes from one stretch to the next
+          vec3 gK = texture2D( uWear, vGtmW * 0.0833 ).rgb, gL = texture2D( uWear, mat2( 0.8, 0.6, -0.6, 0.8 ) * vGtmW * 0.061 + 0.37 ).rgb; float gOld = smoothstep( 0.4, 0.62, texture2D( uNoise, vGtmW * 0.0091 + 0.2 ).r );
+          float gCrack = max( gK.r * gOld, gL.r * ( 0.25 + 0.5 * gOld ) ), gOil = gK.g * 0.8 * gOld + gL.g * 0.35;
+          diffuseColor.rgb *= ( 1.0 - gCrack * 0.68 ) * ( 1.0 - gOil * 0.42 ) * ( 1.0 + gK.b * 0.35 - gL.b * 0.22 );
+          roughnessFactor = clamp( roughnessFactor + 0.28 + ( gC - 0.5 ) * 0.12 - gOil * 0.1, 0.0, 1.0 );`,
     slab: `float gA = texture2D( uNoise, vGtmW * 0.0071 ).r, gB = texture2D( uNoise, vGtmW * 0.083 ).r, gC = texture2D( uNoise, vGtmW * 0.37 ).r;
           diffuseColor.rgb *= 0.74 + gA * 0.26 + gB * 0.26 + ( gC - 0.5 ) * 0.16; float gStain = smoothstep( 0.6, 0.8, texture2D( uNoise, vGtmW.yx * 0.057 + 0.7 ).r ); diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.72, 0.72, 0.7 ), gStain );`,
     grass: `float gA = texture2D( uNoise, vGtmW * 0.0053 ).r, gB = texture2D( uNoise, vGtmW * 0.031 + 0.4 ).r, gC = texture2D( uNoise, vGtmW * 0.23 ).r;
@@ -31,9 +38,9 @@ export function createWorldMaterials(T, env) {
   M.dig = { value: new THREE.Vector4(0, 0, 0, 0) }; const CUT = `{ vec2 dq = vGtmW - uDig.xy; if ( dot( uDig.zw, uDig.zw ) > 0.5 && abs( dq.x * uDig.w - dq.y * uDig.z ) < 30.0 && abs( dq.x * uDig.z + dq.y * uDig.w ) < 21.0 ) discard; }`;
   const ground = (mat, kind = 'none', puddles = 1, cut = false) => {
     mat.onBeforeCompile = sh => {
-      sh.uniforms.uWet = wet; sh.uniforms.uNoise = { value: T.noise.map }; sh.uniforms.uDig = M.dig;
+      sh.uniforms.uWet = wet; sh.uniforms.uNoise = { value: T.noise.map }; sh.uniforms.uDig = M.dig; if (kind === 'road') sh.uniforms.uWear = { value: M.wear };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGtmW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGtmW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;\nuniform sampler2D uNoise;\nuniform vec4 uDig;\nvarying vec2 vGtmW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (cut ? CUT : ''))
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWet;\nuniform sampler2D uNoise;' + (kind === 'road' ? '\nuniform sampler2D uWear;' : '') + '\nuniform vec4 uDig;\nvarying vec2 vGtmW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (cut ? CUT : ''))
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
           ${VARY[kind]}
           float gtmPuddle = 0.0, gtmWet = clamp( uWet * 1.4, 0.0, 1.0 );
@@ -51,6 +58,7 @@ export function createWorldMaterials(T, env) {
     mat.customProgramCacheKey = () => 'gtm-ground-' + kind + puddles + (cut ? 'cut' : '');
     return mat;
   };
+  M.wear = wearTexture(IS_TOUCH);
   const P = k => !!T[k]?.photo, vary = (k, kind) => P(k) ? kind : 'none';
   M.road = ground(std(T.asphalt), vary('asphalt', 'road'));
   M.lot = ground(std(T.asphaltOld), vary('asphaltOld', 'road')); if (P('asphaltOld')) M.lot.color.setRGB(1.45, 1.42, 1.36);
@@ -89,13 +97,15 @@ export function createWorldMaterials(T, env) {
   M.rooftile = std(T.rooftile, { vertexColors: true });
   M.flatRoof = std(T.flatRoof, { vertexColors: true });
   M.metalRoof = std(T.metalRoof, { vertexColors: true, metalness: 0.35 });
-  M.stone = std(T.stone, { vertexColors: true });
+  M.stone = std(T.stone, { vertexColors: true }); if (T.stone.photo) M.stone.color.setRGB(0.74, 0.82, 0.97);   // the picture is of a warm sandstone; Navan's walls are grey limestone
   M.renderWall = std(T.renderWall, { vertexColors: true });
   M.blockWall = std(T.blockWall || T.renderWall, { vertexColors: true });   // bare blockwork garden walls
   M.brickWall = std(T.brickWall, { vertexColors: true });
+  // the brick picture is a very hot red; Irish town brick is browner. Each building then has its own shade on top
+  if (T.brickWall.photo) { M.brickWall.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float bL = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( bL ), 0.4 ) * vec3( 1.22, 1.16, 1.0 ); }'); }; M.brickWall.customProgramCacheKey = () => 'gtm-brick'; }
   M.dash = std(T.dash || T.renderWall, { vertexColors: true });   // pebble-dash (photo set only; plain render otherwise)
   M.trim = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });   // painted joinery, sills, gutters
-  M.glass3d = createGlassMaterial();
+  M.glass3d = createGlassMaterial(shopTexture(IS_TOUCH));
   M.hedge = std(T.hedge, { vertexColors: true });
   M.fence = std(T.fence, { vertexColors: true });
   for (const [k, w] of [['renderWall', 1], ['blockWall', 1], ['brickWall', 0.7], ['dash', 1], ['stone', 0.6], ['trim', 0.45], ['fence', 0.6], ['slate', 0.8], ['rooftile', 0.8], ['flatRoof', 0.9], ['metalRoof', 0.6]]) weathered(M[k], T.noise.map, w);

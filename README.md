@@ -3,7 +3,7 @@
 An original open-world browser game set in Navan, County Meath. A personal, non-commercial project.
 
 **Play:** open the page for this repository in a desktop browser (Chrome, Edge or Firefox) with a keyboard and mouse. The first
-load is roughly 80 MB. It is not built for phones or tablets.
+load is roughly 80 MB. On a phone or tablet you can explore on foot and drive with touch controls.
 
 ## Credits and licences
 
@@ -11,7 +11,7 @@ load is roughly 80 MB. It is not built for phones or tablets.
 - Building fronts cut from street photographs by Mapillary contributors yannakis and bobt, KartaView contributors, and
   瑞丽江的河水 on Wikimedia Commons, all CC BY-SA 4.0; straightened, cropped and blended. The adapted textures in
   `assets/facades` are shared under CC BY-SA 4.0. Full list: [docs/asset-register-facades.md](docs/asset-register-facades.md).
-- Vehicles adapted from CC BY 4.0 models on Sketchfab by oakar258, temp0.crazy, anserkon, razor24, Fishboe / ministephen and
+- Six vehicles modelled for this game; the others, and a paint texture, adapted from CC BY 4.0 models on Sketchfab by oakar258, temp0.crazy, razor24, Fishboe / ministephen and
   ollitei; badges and names removed, converted to right-hand drive, repainted and simplified. In-game vehicle names are
   fictional. Details: [docs/asset-register-vehicles.md](docs/asset-register-vehicles.md).
 - People: Microsoft Rocketbox Avatar Library, Copyright (c) Microsoft Corporation, MIT License. Animation: Universal Animation

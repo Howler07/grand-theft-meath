@@ -119,7 +119,7 @@ export class Police {
   recognise(dt) {
     const g = this.game, p = g.player, D = this.desc; D.t -= dt; if (D.t <= 0 || (D.car && D.car.disposed)) { if (D.t <= 0) { this.desc = null; return; } D.car = null; }
     this.descT -= dt; if (this.descT > 0 || !this.enabled || g.missions?.active || p.state === 'dead') return; this.descT = 1;
-    const pv = p.state === 'driving' ? p.vehicle : null, byCar = !!pv && pv === D.car && pv.vis?.hex === D.hex, byLook = !pv && (g.profile.outfit || 'own') === D.outfit && !g.rooms?.inside && !g.interiors?.inside; if (!byCar && !byLook) return;
+    const pv = p.state === 'driving' ? p.vehicle : null, byCar = !!pv && pv === D.car && pv.vis?.hex === D.hex, byLook = !pv && (g.profile.outfit || 'own') === D.outfit && !g.rooms?.cur && !g.homes?.cur && !g.interiors?.in; if (!byCar && !byLook) return;
     for (const ai of g.traffic?.cars || []) if (ai.police && this.canSee(ai.x, ai.z, byCar ? 42 : 30)) { this.adopt(ai); this.heat = 1.5; this.last.x = p.x; this.last.z = p.z; this.seenT = 0; this.escapeT = 0; this.searching = false; g.audio.playOneShot('wanted_up', { volume: 0.7 }); g.ui.toast(byCar ? 'That Garda car knows this car. A respray would fix that.' : 'That Garda car knows your face and your jumper. A change of clothes would fix that.', 'warn'); return; }
   }
   get described() { return !!this.desc; }
