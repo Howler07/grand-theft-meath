@@ -10,7 +10,7 @@ export const WEAPONS = {
   // a hurling ball struck off the hurley: knocks people and street furniture over, bounces, and can be picked up again
   sliotar: { id: 'sliotar', name: 'Sliotar', thrown: true, clip: 12, dmg: 38, rate: 0.75, speed: 42, anims: ['swing'], animT: 0.5, ammoPrice: 15, ammoPack: 6 },
   // a length of waste pipe that fires potatoes: a slow, heavy lob that flattens people, dents cars and bursts where it
-  // lands. Harmless enough that nobody rings Meath Patrol over the noise, and it never runs out: this is Meath.
+  // lands. Harmless enough that nobody rings the Garda over the noise, and it never runs out: this is Meath.
   spudgun: { id: 'spudgun', name: 'Spud Gun', launch: true, endless: true, clip: 4, dmg: 55, rate: 0.7, speed: 30, spread: 0.01, recoil: 0.045, reload: 1.9, sound: 'spud_thump', twoHand: true, pellets: 1 },
   shotgun: { id: 'shotgun', name: 'Slaney Twelve', clip: 6, dmg: 13, rate: 0.85, auto: false, spread: 0.075, recoil: 0.06, range: 36, sound: 'gun_shotgun', reload: 2.2, price: 1500, ammoPrice: 80, ammoPack: 18, twoHand: true, pellets: 8 },
 };

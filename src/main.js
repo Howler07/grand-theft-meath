@@ -252,7 +252,7 @@ class Game {
   }
   drawMap() { this.collectBlips(); const p = this.player; this.mapView.drawMap(this.ui.mapCanvas, { player: { x: p.x, z: p.z, heading: p.heading }, route: this.route, routeColor: this.routeColor, blips: this.blips, waypoint: this.waypoint }); }
 }
-const MAP_LEGEND = [{ color: '#f0b840', label: 'Story mission' }, { color: '#ffe14d', label: 'Objective' }, { color: '#ff5fa2', label: 'Your waypoint' }, { color: '#58c7ff', label: 'Side job' }, { color: '#9fe870', label: 'Garage / repair' }, { color: '#f2c21b', label: 'Filling station' }, { color: '#ffffff', label: 'Your last vehicle' }, { color: '#5aa0ff', label: 'Meath Patrol' }];
+const MAP_LEGEND = [{ color: '#f0b840', label: 'Story mission' }, { color: '#ffe14d', label: 'Objective' }, { color: '#ff5fa2', label: 'Your waypoint' }, { color: '#58c7ff', label: 'Side job' }, { color: '#9fe870', label: 'Garage / repair' }, { color: '#f2c21b', label: 'Filling station' }, { color: '#ffffff', label: 'Your last vehicle' }, { color: '#5aa0ff', label: 'Garda' }];
 const tick = () => new Promise(r => setTimeout(r, 0));
 const game = new Game();
 game.boot().catch(e => { console.error(e); game.ui.showFatalError?.(String(e && e.stack || e)); });

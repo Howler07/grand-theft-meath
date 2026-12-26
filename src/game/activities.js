@@ -368,9 +368,9 @@ export class Activities {
     site(office.x, office.z, 1.1, 'safehouse', '#5fb36a', () => { if (this.prompt(`E ${PLACES.flat}`)) this.safehouse(); }, () => has('m1'), false, true);
     site(depot.px, depot.pz, 3, 'courier', '#e08a3c', () => { if (this.prompt('E Start courier run')) this.begin(new CourierJob(this)); }, null, true, false);
     site(rec.px, rec.pz, 2.6, 'recovery', '#d9633c', () => { if (this.prompt('E Collect a broken-down car')) this.begin(new RecoveryJob(this, this.garage)); }, () => has('m4'), true, null);
-    site(g1.px, g1.pz, 2.8, 'garage', '#8fd0ff', v => this.repair(v, has('m4')), null, false, false);
-    site(g2.px, g2.pz, 2.8, 'garage', '#8fd0ff', v => this.repair(v, false), null, false, false);
-    site(paint.px, paint.pz, 2.8, 'garage', '#d58cff', v => this.respray(v), null, false, false);
+    site(g1.px, g1.pz, 2.8, 'garage', '#8fd0ff', v => this.workshop(v, has('m4')), null, false, false);
+    site(g2.px, g2.pz, 2.8, 'garage', '#8fd0ff', v => this.workshop(v, false), null, false, false);
+    site(paint.px, paint.pz, 2.8, 'garage', '#d58cff', v => this.workshop(v, false), null, false, false);
     site(shop.x, shop.z, 1.1, 'shop', '#4caf7d', () => { if (this.prompt(`E ${PLACES.equipment}`)) this.shop(any(SHOP.hello)); }, null, false, true);
     for (const c of COURSES) { const k = this.buildCourse(c); if (!k) continue; site(k.start.px, k.start.pz, 3, 'race', '#f3efe4', v => { if (this.prompt(`E ${k.name}${this.game.profile.trials[k.id] ? `, best ${mmss(this.game.profile.trials[k.id])}` : ''}`)) this.begin(new TrialJob(this, k, v)); }, null, true, false); }
   }
@@ -400,6 +400,8 @@ export class Activities {
   }
 
   // ---------------- garages ----------------
+  // any garage: repairs, respray, trackers, registration and parts (src/game/garage.js)
+  workshop(v, free) { if ((this.job instanceof RecoveryJob && this.job.v === v) || this.job instanceof TrialJob || !v) return; if (this.prompt('E Workshop: repair, respray, tracker, register, parts')) this.game.garage.workshop(v, { free }); }
   repair(v, free) {
     const g = this.game, dmg = Math.round((1 - v.health) * 100); if ((this.job instanceof RecoveryJob && this.job.v === v) || this.job instanceof TrialJob) return;
     if (dmg < 1) { if (!g.hud.prompt && this.quiet <= 0) g.hud.prompt = 'Nothing wrong with it. Yet.'; return; }
@@ -410,7 +412,7 @@ export class Activities {
   fix(v) { v.repair(); if (v.playerDriven) v.engineOn = true; this.game.audio.playOneShot('repair', { volume: 0.7 }); }
   respray(v) {
     const g = this.game, pol = g.police; if ((this.job instanceof RecoveryJob && this.job.v === v) || this.job instanceof TrialJob || !this.prompt(`E ${PLACES.respray}, €150`)) return;
-    if (pol?.level > 0 && pol.seen) { g.ui.toast('Not with Meath Patrol looking in the window', 'warn'); return; } if (v.key === 'police') { g.ui.toast('They would like to keep their name off that one', 'warn'); return; }
+    if (pol?.level > 0 && pol.seen) { g.ui.toast('Not with the Garda looking in the window', 'warn'); return; } if (v.key === 'police') { g.ui.toast('They would like to keep their name off that one', 'warn'); return; }
     if (!this.charge(150)) { g.ui.toast("A second coat is €150. You haven't the price of a first", 'warn'); return; }
     this.fade(() => { if (v.disposed) return; const c = any(PAINTS.filter(q => q !== v.vis.hex)); v.vis.paint.material = paintMaterial(c, g.quality.physicalPaint); v.vis.hex = c; this.fix(v); if (pol?.level > 0 && !pol.seen) pol.clear(false); }, () => g.ui.toast('New colour. Same driver, unfortunately', 'success'));
   }

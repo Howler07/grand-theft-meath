@@ -11,6 +11,7 @@
 //   { k: 'gdoor', x, w, h, c }                       (garage / roller door)
 // Buildings nobody has measured get a description from autoWall(); measured ones come from data/buildings.json.
 import * as THREE from 'three';
+import { registerRoom } from './roomreg.js';
 import { GeoBuf } from './geobuf.js';
 
 const _c = new THREE.Color();
@@ -175,13 +176,13 @@ function shopAt(D, W, o, bands, seed, lit) {
   if (o.text) { const p = P(W, (x0 + x1) / 2, gy1 + (fh - 0.07) / 2, 0.108); D.signs.push({ x: p[0], z: p[2], y: p[1], w: Math.min(o.w - 2 * pil - 0.2, 8), h: (fh - 0.07) * 0.78, dx: -W.tx, dz: -W.tz, nx: W.nx, nz: W.nz, text: o.text, style: o.style || 'serif', bg: c, fg: o.fg || ((c[0] + c[1] + c[2]) < 0.9 ? '#e9d28a' : '#1c1a17') }); }
   // pilasters with a base block and a console under the fascia
   for (const px of [x0, x1 - pil]) { box(tr, W, px, px + pil, 0, gy1, -set, 0.07, c, 0, F | Lf | Rt); box(fine, W, px - 0.02, px + pil + 0.02, 0, 0.3, -0.02, 0.1, dk, 0, F | Lf | Rt | Tp); box(fine, W, px - 0.02, px + pil + 0.02, gy1 - 0.3, gy1, -0.02, 0.12, mul(c, 1.06), 0, F | Lf | Rt | Bt); }
-  const a = x0 + pil, b = x1 - pil; const doors = (o.doors || []).map(d => ({ x0: x0 + d.x, x1: x0 + d.x + d.w, deep: d.deep ?? 0.55 })).sort((p, q) => p.x0 - q.x0);
+  const a = x0 + pil, b = x1 - pil; const doors = (o.doors || []).map(d => ({ x0: x0 + d.x, x1: x0 + d.x + d.w, deep: d.deep ?? (o.enter ? set : 0.55) })).sort((p, q) => p.x0 - q.x0);   // enter: a shop you can walk into (game/rooms.js): clear glass, and a doorway left open
   // inner faces of the opening
   const bd = bandAt(bands, 1); recess(D.wall(bd.mat), W, a, b, 0, gy1, set, dk, D.m(bd.mat), Tp);
   let x = a; const lightsOf = (p, q) => {
     if (q - p < 0.25) { if (q - p > 0.01) box(tr, W, p, q, 0, gy1, -set - 0.03, -set, c, 0, F); return; } const n = Math.max(1, Math.round((q - p) / (o.pub ? 1.3 : 1.9))), mw = 0.05;
     box(tr, W, p, q, 0, stall, -set, -0.03, c, 0, F | Tp | Lf | Rt); box(fine, W, p + 0.08, q - 0.08, 0.09, stall - 0.1, -set, -0.022, dk, 0, F);
-    glass(D, W, p, q, stall, gy1, -set, o.pub ? 0 : shopKind, seed + p, lit);
+    if (!o.enter) glass(D, W, p, q, stall, gy1, -set, o.pub ? 0 : shopKind, seed + p, lit);
     ring(fine, W, p, q, stall, gy1, mw, -set, -set + 0.04, c);
     for (let k = 1; k < n; k++) { const mx = p + (q - p) * k / n; box(fine, W, mx - mw / 2, mx + mw / 2, stall + mw, gy1 - mw, -set, -set + 0.04, c, 0, F | Lf | Rt); }
     if (!o.pub && gy1 - stall > 1.9) { const ty = gy1 - 0.42; box(fine, W, p + mw, q - mw, ty - 0.022, ty + 0.022, -set, -set + 0.04, c, 0, F | Tp | Bt); }
@@ -192,8 +193,8 @@ function shopAt(D, W, o, bands, seed, lit) {
     recess(tr, W, d.x0, d.x1, 0, gy1, d.deep, dk, 0, Lf | Rt | Tp, -set);
     const fw = 0.07, e0 = -d.deep, e1 = -d.deep + 0.04; ring(fine, W, d.x0, d.x1, 0, gy1, fw, e0, e1, c, false);
     const top = Math.min(gy1 - fw, 2.12); if (gy1 - fw - top > 0.2) { box(fine, W, d.x0 + fw, d.x1 - fw, top, top + 0.05, e0, e1, c, 0, F | Tp | Bt); glass(D, W, d.x0 + fw, d.x1 - fw, top + 0.05, gy1 - fw, e0, 2, seed + d.x0, lit); }
-    box(fine, W, d.x0 + fw, d.x1 - fw, 0.02, top, e0 - 0.01, e0 + 0.012, c, 0, F); glass(D, W, d.x0 + fw + 0.1, d.x1 - fw - 0.1, 0.75, top - 0.12, e0 + 0.016, o.pub ? 2 : shopKind, seed + d.x0 + 3, lit);
-    box(fine, W, d.x1 - fw - 0.09, d.x1 - fw - 0.05, 0.95, 1.25, e0, e0 + 0.06, BRASS, 0, F | Lf | Rt | Tp | Bt);
+    if (!o.enter) { box(fine, W, d.x0 + fw, d.x1 - fw, 0.02, top, e0 - 0.01, e0 + 0.012, c, 0, F); glass(D, W, d.x0 + fw + 0.1, d.x1 - fw - 0.1, 0.75, top - 0.12, e0 + 0.016, o.pub ? 2 : shopKind, seed + d.x0 + 3, lit);
+      box(fine, W, d.x1 - fw - 0.09, d.x1 - fw - 0.05, 0.95, 1.25, e0, e0 + 0.06, BRASS, 0, F | Lf | Rt | Tp | Bt); }
     box(fine, W, d.x0, d.x1, 0, 0.04, -d.deep, -0.02, STONE, 0, F | Tp);
     x = d.x1;
   }
@@ -326,6 +327,7 @@ export function buildBlocks(D, frameOf, BD, seed, rr) {
     const W0 = frameOf(k.wall ?? BD.wall); if (!W0) continue; const set = k.set || 0, x0 = k.x0 ?? 0, x1 = k.x1 ?? W0.L, w = x1 - x0, dp = k.depth || 8, H = k.H;
     const lx = W0.jx + W0.tx * x0 + W0.nx * set, lz = W0.jz + W0.tz * x0 + W0.nz * set, rx = lx + W0.tx * w, rz = lz + W0.tz * w, N = [W0.nx, W0.nz], T = [W0.tx, W0.tz];
     const Wf = wallFrame(lx, lz, rx, rz, x0); const bands = k.bands || bandsOf(k, H); const sd = seed + (q++) * 3.7;
+    if (k.room) registerRoom({ key: Math.round(lx * 10) + ',' + Math.round(lz * 10), room: k.room, x: lx, z: lz, tx: T[0], tz: T[1], w, dp, H, gH: k.gH || 0, open: cloneOpen(k.open, x0), backOpen: cloneOpen(k.backOpen) });
     if (k.front !== false) buildWall(D, Wf, { H, bands, open: cloneOpen(k.open, x0), strings: k.strings, plinth: k.plinth, quoins: k.quoins, pipe: k.pipe == null ? k.pipe : k.pipe - x0, pipeC: k.pipeC, signs: (k.signs || []).map(g => ({ ...g, x: g.x - x0 })) }, sd, rr);
     const sb = k.side ? bandsOf(k.side, H) : [{ ...bands[bands.length - 1], y0: 0 }];
     const blx = lx - N[0] * dp, blz = lz - N[1] * dp, brx = rx - N[0] * dp, brz = rz - N[1] * dp;

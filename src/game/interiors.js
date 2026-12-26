@@ -17,7 +17,7 @@ const UP = [0, OUT, HALL, LAND, LIV, LIV];   // each room's way back towards the
 const PORTALS = [[OUT, HALL, 0.78, -1.0, 0.8, 0.95], [HALL, LAND, 0.8, 4.9, 0.85, 6.0], [LAND, LIV, 1.15, 6.25, 2.1, 6.0], [LIV, BATH, 2.3, 4.0, 2.3, 2.8], [LIV, BED, 4.37, 4.0, 4.37, 2.75]];
 
 // ---- geometry: boxes, cylinders and pictures gathered per material, in metres of the building frame
-class Geo {
+export class Geo {
   constructor() { this.m = {}; this.c = new THREE.Color(); }
   buf(name) { return this.m[name] || (this.m[name] = { p: [], n: [], c: [], uv: [], i: [] }); }
   quad(name, a, b, c, d, n, col, uv) {
@@ -70,10 +70,11 @@ class Geo {
 }
 
 // ---- textures, drawn once
-function canvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
-function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-function textures() {
-  const T = {};
+export function canvas(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
+export function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+let TEX = null;
+export function textures() {
+  if (TEX) return TEX; const T = TEX = {};
   T.wood = canvas(512, 512, (c, w, h) => { const r = rng(7); for (let row = 0; row < 8; row++) { let x = -r() * 200; while (x < w) { const len = 150 + r() * 200, v = 205 + r() * 40; c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.fillRect(x, row * 64, len, 64); for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(90,70,50,${0.03 + r() * 0.06})`; c.fillRect(x, row * 64 + r() * 64, len, 1); } c.fillStyle = 'rgba(40,30,20,0.55)'; c.fillRect(x + len - 1.5, row * 64, 1.5, 64); x += len; } c.fillStyle = 'rgba(40,30,20,0.5)'; c.fillRect(0, row * 64, w, 1.5); } });
   T.tile = canvas(256, 256, (c, w) => { const r = rng(3); c.fillStyle = '#9a9a96'; c.fillRect(0, 0, w, w); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = 238 + r() * 14; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); const g = c.createLinearGradient(i * 128, j * 128, i * 128 + 128, j * 128 + 128); g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(0,0,0,0.06)'); c.fillStyle = g; c.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } });
   T.fabric = canvas(256, 256, (c, w) => { const r = rng(11); c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, w, w); for (let y = 0; y < w; y += 2) for (let x = 0; x < w; x += 2) { const v = 200 + r() * 55; c.fillStyle = `rgb(${v},${v},${v})`; c.fillRect(x, y, 2, 2); } for (let i = 0; i < w; i += 4) { c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(i, 0, 1, w); c.fillRect(0, i, w, 1); } });
@@ -173,7 +174,7 @@ export class Interiors {
     // lamps (they borrow street lights from the pool while the player is near) and the places things happen
     const pt = (u, y, d, i, range) => { const o = this.world(u, d, {}); return { x: o.x, y, z: o.z, i, range, c: 0xffe2bd }; };
     this.lights = [pt(3.9, FY + 1.95, 5.2, 7, 9), pt(0.8, 4.3, 3.0, 6, 9), pt(4.7, FY + 1.95, 1.9, 5, 8), pt(2.3, FY + 1.95, 1.9, 3, 6)];
-    this.spots = { door: this.world(0.78, 0.1, {}), bed: this.world(4.45, 1.3, {}), tv: this.world(5.6, 4.35, {}), centre: this.world(3.4, 3.8, {}) };
+    this.spots = { door: this.world(0.78, 0.1, {}), bed: this.world(4.45, 1.3, {}), tv: this.world(5.6, 4.35, {}), wardrobe: this.world(4.3, 2.6, {}), centre: this.world(3.4, 3.8, {}) };
     this.built = true;
   }
 
@@ -289,9 +290,10 @@ export class Interiors {
     // things to do at home
     if (!this.in || p.state !== 'foot' || g.inputBlocked || g.hud.prompt || this.quiet > 0) return;
     const use = text => { g.hud.prompt = text; if (!g.input.pressed('KeyE')) return false; g.input.justPressed.delete('KeyE'); this.quiet = 0.4; return true; };
-    if (z === BED && Math.hypot(p.pos.x - this.spots.bed.x, p.pos.z - this.spots.bed.z) < 1.3) { if (use('E Rest or save')) g.activities?.safehouse?.(); }
+    if (z === BED && Math.hypot(p.pos.x - this.spots.wardrobe.x, p.pos.z - this.spots.wardrobe.z) < 0.8) { if (use('E Change clothes')) g.rooms?.wardrobe(null, 'The wardrobe. Half of it is yours.'); }
+    else if (z === BED && Math.hypot(p.pos.x - this.spots.bed.x, p.pos.z - this.spots.bed.z) < 1.3) { if (use('E Rest or save')) g.activities?.safehouse?.(); }
     else if (z === LIV && Math.hypot(p.pos.x - this.spots.tv.x, p.pos.z - this.spots.tv.z) < 1.2) { if (use(this.tv ? 'E Telly off' : 'E Telly on')) { this.setTv(!this.tv); g.audio.playOneShot('ui_select', { volume: 0.4 }); } }
   }
 }
 const _o = {};
-function shade(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }
+export function shade(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); }

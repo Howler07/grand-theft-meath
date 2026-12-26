@@ -1,4 +1,4 @@
-// AI driver for physics-mode vehicles: Meath Patrol pursuit units, mission chasers and fleeing cars.
+// AI driver for physics-mode vehicles: Garda pursuit units, mission chasers and fleeing cars.
 // Follows the road graph when the target is far or out of sight and drives directly at close range.
 import { clamp, angleDiff } from '../core/util.js';
 import { GROUPS } from '../physics/physics.js';

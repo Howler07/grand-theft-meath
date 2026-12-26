@@ -18,7 +18,7 @@ export const VEHICLES = {
   fourx4:  { name: 'Moy Ranger 4x4',     cat: 'Four-wheel drive', len: 4.86, wid: 1.94, hgt: 1.90, wb: 2.90, wheelR: 0.40, clr: 0.27, hood: 1.08, hoodH: 1.08, belt: 1.22, rear: 'box',    mass: 2250, t100: 13.5, vmax: 150, drive: 'awd', mu: 1.10, steer: 0.5,  steerRate: 2.4, k: 1.25, damp: 0.36, travel: 0.28, roll: 0.9,  brake: 0.82, wet: 0.92, slip: 0.165, lat: 0.88, bal: 1.05, tc: 0.03, relax: 0.7, engine: 'diesel', value: 24000 },
   luxury:  { name: 'Liffey Regent',      cat: 'Luxury car',      len: 5.08, wid: 1.90, hgt: 1.47, wb: 3.05, wheelR: 0.34, clr: 0.15, hood: 1.28, hoodH: 0.76, belt: 0.97, rear: 'saloon', mass: 1980, t100: 6.4,  vmax: 245, drive: 'rwd', mu: 1.26, steer: 0.5,  steerRate: 3.0, k: 1.35, damp: 0.46, travel: 0.18, roll: 0.5,  brake: 1.1,  wet: 0.74, slip: 0.125, lat: 0.92, bal: 1.03, tc: 0.28, lift: 0.12, esc: 1.9, relax: 0.45, engine: 'v6', value: 65000 },
   sports:  { name: 'Shannon GT-S',       cat: 'Sports car',      len: 4.42, wid: 1.92, hgt: 1.26, wb: 2.60, wheelR: 0.34, clr: 0.12, hood: 1.22, hoodH: 0.62, belt: 0.82, rear: 'coupe',  mass: 1360, t100: 4.3,  vmax: 272, drive: 'rwd', mu: 1.46, steer: 0.6,  steerRate: 5.2, k: 2.6, damp: 0.5,  travel: 0.11, roll: 0.3,  brake: 1.3,  wet: 0.6,  slip: 0.095, lat: 1.0, bal: 1.02, tc: 0.5, lift: 0.18, esc: 1.5, relax: 0.3, engine: 'sport', value: 85000 },
-  police:  { name: 'Slaney Interceptor', cat: 'Patrol car',      len: 4.70, wid: 1.83, hgt: 1.46, wb: 2.76, wheelR: 0.33, clr: 0.16, hood: 1.05, hoodH: 0.75, belt: 0.95, rear: 'estate', mass: 1600, t100: 6.3,  vmax: 232, drive: 'awd', mu: 1.34, steer: 0.58, steerRate: 4.2, k: 1.9, damp: 0.46, travel: 0.15, roll: 0.45, brake: 1.2,  wet: 0.84, slip: 0.11, lat: 0.96, bal: 1.04, tc: 0.05, relax: 0.35, engine: 'v6', value: 0, police: true },
+  police:  { name: 'Slaney Interceptor', cat: 'Garda car',       len: 4.70, wid: 1.83, hgt: 1.46, wb: 2.76, wheelR: 0.33, clr: 0.16, hood: 1.05, hoodH: 0.75, belt: 0.95, rear: 'estate', mass: 1600, t100: 6.3,  vmax: 232, drive: 'awd', mu: 1.34, steer: 0.58, steerRate: 4.2, k: 1.9, damp: 0.46, travel: 0.15, roll: 0.45, brake: 1.2,  wet: 0.84, slip: 0.11, lat: 0.96, bal: 1.04, tc: 0.05, relax: 0.35, engine: 'v6', value: 0, police: true },
   citycar: { name: 'Nore Pico',          cat: 'City car',        len: 3.55, wid: 1.60, hgt: 1.52, wb: 2.30, wheelR: 0.285, clr: 0.18, hood: 0.72, hoodH: 0.76, belt: 0.92, rear: 'suv',   mass: 880,  t100: 14.5, vmax: 152, drive: 'fwd', mu: 1.13, steer: 0.66, steerRate: 4.4, k: 1.65, damp: 0.4, travel: 0.16, roll: 0.72, brake: 0.95, wet: 0.72, slip: 0.13, bal: 1.06, tc: 0, relax: 0.4, engine: 'small', value: 3500 },
   // The player's own car: a compact electric crossover, modelled for this game with no maker's name or badge. Not in traffic: there is only the one.
   // electric: one gear, no idle, a battery in place of a tank (kWh, see TANKS in vehicle.js) and a motor in place of an engine (audio.js).
@@ -178,9 +178,9 @@ function getPlates() {
 function plateGeo(base, idx) { const g = base.clone(); const u0 = (idx % PCOLS) / PCOLS, v1 = 1 - Math.floor(idx / PCOLS) / PROWS, u1 = u0 + 1 / PCOLS, v0 = v1 - 1 / PROWS; const uv = g.attributes.uv; uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0); return g; }
 const plateGeoCache = new Map();
 
-// Livery decal texture for patrol cars (fictional force).
+// Livery decal texture for Garda cars: plain lettering and the blue and yellow blocks, no crest.
 let liveryTex = null;
-function getLivery() { if (liveryTex) return liveryTex; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, 1024, 128); const bw = 128; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e3ee26' : '#1b3fa8'; g.fillRect(i * bw, 34, bw, 60); } g.fillStyle = '#e3ee26'; g.fillRect(0, 100, 1024, 10); g.fillStyle = '#10204f'; g.font = 'bold 30px "Barlow Condensed", "Arial Narrow", Arial'; g.textAlign = 'center'; g.fillText('MEATH PATROL', 512, 28); liveryTex = new THREE.CanvasTexture(cv); liveryTex.colorSpace = THREE.SRGBColorSpace; return liveryTex; }
+function getLivery() { if (liveryTex) return liveryTex; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, 1024, 128); const bw = 128; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e3ee26' : '#1b3fa8'; g.fillRect(i * bw, 34, bw, 60); } g.fillStyle = '#e3ee26'; g.fillRect(0, 100, 1024, 10); g.fillStyle = '#10204f'; g.font = 'bold 30px "Barlow Condensed", "Arial Narrow", Arial'; g.textAlign = 'center'; g.fillText('GARDA', 512, 28); liveryTex = new THREE.CanvasTexture(cv); liveryTex.colorSpace = THREE.SRGBColorSpace; return liveryTex; }
 
 // Soft occlusion blob on the ground under the car (sun shadows alone leave cars floating on overcast days).
 let blobGeo = null, blobMat = null;
@@ -195,7 +195,7 @@ let sideTex = null;
 function sideLivery() {
   if (sideTex) return sideTex; const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 384; const g = cv.getContext('2d'); const n = 9, bw = 2000 / n;
   for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { g.fillStyle = (i + r) % 2 ? '#dfe91f' : '#17399c'; g.fillRect(24 + i * bw, 150 + r * 108, bw + 1, 109); }
-  g.fillStyle = '#10204f'; g.font = 'bold 118px "Barlow Condensed", "Arial Narrow", Arial'; g.textAlign = 'center'; g.fillText('MEATH PATROL', 1024, 122);
+  g.fillStyle = '#10204f'; g.font = 'bold 118px "Barlow Condensed", "Arial Narrow", Arial'; g.textAlign = 'center'; g.fillText('GARDA', 1024, 122);
   sideTex = new THREE.CanvasTexture(cv); sideTex.colorSpace = THREE.SRGBColorSpace; sideTex.anisotropy = 8; return sideTex;
 }
 let sideMat = null, barGeo = null, lampGeo = null, signMat = null;

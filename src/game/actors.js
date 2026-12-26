@@ -1,4 +1,4 @@
-// Scripted characters: mission cast, hired muscle and Meath Patrol officers on foot. They share the Character
+// Scripted characters: mission cast, hired muscle and Garda on foot. They share the Character
 // model with the player and pedestrians but are driven by simple orders (idle, go to, follow, attack, flee, ride).
 import * as THREE from 'three';
 import { Character, randomLook } from '../entities/character.js';

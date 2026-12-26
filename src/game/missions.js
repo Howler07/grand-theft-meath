@@ -91,7 +91,7 @@ D.m2 = {
     { at: m => ({ ...park(m.P.weir), car: 'van' }), *run(m) { yield* m.reach(park(m.P.yard), { vehicle: m.cars.van, obj: 'return_van' }); m.vars.left = m.vars.timer; m.vars.timer = null; m.objSub = null; yield* m.onFoot(); yield* m.reach(m.actors.quill, { r: 3.2, obj: 'return_van', foot: true }); yield* m.talk('end', { fixer: m.actors.quill }); } },
   ],
 };
-// 3. Wrong Place, Wrong Time: an envelope, Kyle and his lads, then Meath Patrol.
+// 3. Wrong Place, Wrong Time: an envelope, Kyle and his lads, then the Garda.
 D.m3 = {
   n: 3, start: P => off(P.office, 2, 0.6), startPrompt: 'Answer the phone', reward: () => 350, unlock: 'Rathbawn Sporting Goods will sell you more than hurleys', env: { time: 20.4, weather: 'rain' },
   setup(m, st) { const P = m.P, g = m.g; m.actor('podge', 'friend', off(P.office, 2, 0.6)).idle(g.player); if (st <= 1) m.actor('iggy', 'contact', off(P.weir, 2, 1)).idle(g.player); g.police.enabled = st >= 2; },
@@ -200,7 +200,7 @@ export class Missions {
     const g = this.game, p = g.player; this.markers.update(dt); const a = this.active;
     if (!a) {
       if (this.autoT > 0) { this.autoT -= dt; if (this.autoT <= 0 && this.next() === 'm1') this.begin('m1'); return; }
-      const sm = this.startMark; if (sm && p.state !== 'dead' && !g.dialogue.blocking && !g.activities?.busy) { const d = Math.hypot(p.x - sm.x, p.z - sm.z); const ok = p.state === 'foot' ? d < 2.6 : (p.state === 'driving' && d < 7 && Math.abs(p.vehicle.speed) < 2); if (ok) { if (g.police.level > 0) g.hud.prompt = 'Lose Meath Patrol first'; else { g.hud.prompt = 'E ' + (D[sm.id].startPrompt || 'Start') + '  ·  ' + TXT[sm.id].title; if (g.input.pressed('KeyE')) this.begin(sm.id); } } }
+      const sm = this.startMark; if (sm && p.state !== 'dead' && !g.dialogue.blocking && !g.activities?.busy) { const d = Math.hypot(p.x - sm.x, p.z - sm.z); const ok = p.state === 'foot' ? d < 2.6 : (p.state === 'driving' && d < 7 && Math.abs(p.vehicle.speed) < 2); if (ok) { if (g.police.level > 0) g.hud.prompt = 'Lose the Garda first'; else { g.hud.prompt = 'E ' + (D[sm.id].startPrompt || 'Start') + '  ·  ' + TXT[sm.id].title; if (g.input.pressed('KeyE')) this.begin(sm.id); } } }
       return;
     }
     a.time += dt;
@@ -217,7 +217,7 @@ export class Missions {
     a.drivers.length = 0; a.chasers = null;
   }
   failNow(key, respawn) {
-    const g = this.game, a = this.active; if (!a) return; const T = TXT[a.id]; const reason = T.fail[key] || (key === 'arrested' ? 'Meath Patrol lifted you before the job was done.' : key === 'down' ? 'You were knocked out before the job was done.' : key === 'fail_generic' ? 'That is not how you treat your friends.' : 'The job fell apart.');
+    const g = this.game, a = this.active; if (!a) return; const T = TXT[a.id]; const reason = T.fail[key] || (key === 'arrested' ? 'The Garda lifted you before the job was done.' : key === 'down' ? 'You were knocked out before the job was done.' : key === 'fail_generic' ? 'That is not how you treat your friends.' : 'The job fell apart.');
     const spoken = T.beats[key]?.[0]; this.result = { type: 'fail', id: a.id, stage: a.stage, vars: a.snap[a.stage] || {}, respawn: respawn || null }; this.cleanup(a, true); this.active = null; if (spoken) g.ui.showSubtitle(g.dialogue.who(spoken[0]).short, g.dialogue.line(spoken), 5);
     g.audio.playOneShot('mission_fail', { volume: 0.7 }); g.state = 'paused'; g.input.unlock(); g.ui.showMissionFailed({ title: T.title, reason });
   }

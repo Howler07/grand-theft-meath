@@ -36,8 +36,8 @@ export class Vehicle {
     // derived physics constants
     const R = S.wheelR, w2 = Math.PI * 2 * S.k; this.upT = S.travel * 0.55; this.defl = G / (w2 * w2); this.Lmax = this.upT + this.defl + R; this.mountY = R + this.upT;
     this.ks = this.mass / 4 * w2 * w2; this.kd = 2 * S.damp * Math.sqrt(this.ks * this.mass / 4); this.maxN = this.mass * G * 1.6; this.N0 = this.mass * G / 4; this.bump = this.upT + this.defl - 0.015;
-    const V = 27.78; this.vmax = S.vmax / 3.6; const pw = 0.597 * V * V / S.t100 * this.mass; this.power = pw * 1.32; this.F0 = 2.05 * V / S.t100 * this.mass; this.cd = Math.max(0.05, (this.power / this.vmax - (0.1 + 0.006 * this.vmax) * this.mass) / (this.vmax * this.vmax));
-    this.driveF = S.drive === 'fwd' ? 0.5 : S.drive === 'awd' ? 0.22 : 0; this.driveR = S.drive === 'rwd' ? 0.5 : S.drive === 'awd' ? 0.28 : 0; this.brakeF = this.mass * 11.4 * S.brake;
+    this.tune(opts.up);
+    this.driveF = S.drive === 'fwd' ? 0.5 : S.drive === 'awd' ? 0.22 : 0; this.driveR = S.drive === 'rwd' ? 0.5 : S.drive === 'awd' ? 0.28 : 0; this.brakeF = this.mass * 11.4 * S.brake * (1 + 0.22 * this.up.brakes);
     // tyres: slip angle of peak grip, rear grip against front, how much load costs grip, traction-control slack, carcass lag (m)
     this.pk = S.slip ?? 0.13; this.bal = S.bal ?? (S.drive === 'rwd' ? 1.02 : 1.05); this.ls = S.ls ?? 0.1; this.tc = S.tc ?? 0; this.relax = S.relax ?? 0.45; this.esc = S.esc ?? 2.2; this.latK = S.lat ?? 0.9; this.liftK = S.lift ?? 0;   // lift: share of rear side grip a rear-drive car gives up on a trailing throttle (lift-off oversteer)
     // the shell leans on top of the chassis: radians per m/s2
@@ -94,7 +94,7 @@ export class Vehicle {
     if (pd && alive) this.fuel = Math.max(0, this.fuel - (S.electric ? 0.00002 + 0.00095 * thr : 0.00026 + 0.00115 * thr) * dt * (this.game.fuelRate ?? 1));   // a full tank is about a quarter of an hour of hard driving
     // Steering. The lock on offer shrinks with speed. For the player the wheel winds on quickly at first and eases into the
     // lock, runs back to centre by itself (faster the faster the car is going), and trails into a slide when the tail lets go.
-    const aGrip = S.mu * this.surfMu * this.latK * G, lim = pd ? Math.min(S.steer, Math.atan(S.wb * aGrip / (aspeed * aspeed + 4)) + this.pk * (SK.slipLo + (SK.slipHi - SK.slipLo) * clamp01((aspeed - 8) / 14))) : S.steer / (1 + Math.pow(aspeed / 15, 1.5)); let target = clamp(I.steer, -1, 1) * lim;
+    const aGrip = S.mu * this.gripK * this.surfMu * this.latK * G, lim = pd ? Math.min(S.steer, Math.atan(S.wb * aGrip / (aspeed * aspeed + 4)) + this.pk * (SK.slipLo + (SK.slipHi - SK.slipLo) * clamp01((aspeed - 8) / 14))) : S.steer / (1 + Math.pow(aspeed / 15, 1.5)); let target = clamp(I.steer, -1, 1) * lim;
     if (pd) {
       this.tail = Math.max(0, this.tail - dt * 2.5);
       if (speed > 3 && !I.handbrake) { const vl = lv.x * Lf.x + lv.y * Lf.y + lv.z * Lf.z, yr = av.x * U.x + av.y * U.y + av.z * U.z, slipR = Math.atan2(vl - yr * (S.wb - this.aF), aspeed), w = clamp01((Math.abs(slipR) - this.pk * 0.7) / (this.pk * 0.8));
@@ -112,7 +112,7 @@ export class Vehicle {
     let Fe = 0; if (thr > 0) { if (rev) Fe = aspeed < 11 ? -this.F0 * 0.55 * thr : 0; else if (aspeed < this.vmax * 1.03) Fe = Math.min(this.F0, this.power / Math.max(aspeed, 0.5)) * thr * (this.shiftT > 0 ? 0.3 : 1); if (this.health < 0.5) Fe *= 0.45 + this.health * 1.1; }
     // engine braking goes through the driven wheels only, and is strongest in the low gears
     const ebA = thr < 0.02 ? (rev || speed < 0 ? 0.5 : S.electric ? (aspeed > 2 ? 1.25 : 0.35) /* the motor takes charge back when the pedal is lifted */ : Math.min(1.8, 0.35 + 38 * aspeed / (GT[g] * GT[g]))) : 0, ebF = this.mass * ebA, liftG = 1 - this.liftK * ebA / 1.8;   // liftG: driven rear tyres give up some side grip on a trailing throttle
-    const wet = this.surfWet || 0, mu0 = S.mu * this.surfMu, latK = this.latK * (this.scrubT > 0 ? 0.62 : 1), slideK = 0.8 - 0.16 * wet, P = this.game.physics, mEff = this.mass * 0.25, stop = mEff / dt, rr = 0.1 + 0.006 * aspeed + this.surfDrag, N0 = this.N0;
+    const wet = this.surfWet || 0, mu0 = S.mu * this.gripK * this.surfMu, latK = this.latK * (this.scrubT > 0 ? 0.62 : 1), slideK = 0.8 - 0.16 * wet, P = this.game.physics, mEff = this.mass * 0.25, stop = mEff / dt, rr = 0.1 + 0.006 * aspeed + this.surfDrag, N0 = this.N0;
     let TFx = 0, TFy = 0, TFz = 0, Tx = 0, Ty = 0, Tz = 0, grounded = 0, skid = 0, spin = 0; const cs = Math.cos(this.steer), sn = Math.sin(this.steer);
     // Wheelspin on offer in a bend (the power slide). It is the driver's while the key is held into the slide; let go or steer out of it and the car hooks up.
     const tcE = pd && this.tail > 0 && I.steer * (av.x * U.x + av.y * U.y + av.z * U.z) <= 0 ? this.tc * (1 - 0.85 * this.tail) : this.tc;
@@ -182,8 +182,15 @@ export class Vehicle {
       const fx = this.game.fx; if (fx) for (let i = 0; i < Math.min(10, dv); i++) fx.sparks.emit(p.x + (Math.random() - 0.5) * 2, 0.5 + Math.random() * 0.6, p.z + (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6, 0.35 + Math.random() * 0.3, 0.09, 0, 1, 0.75, 0.35, 1, 12, 0.5); }
     this.game.onVehicleImpact?.(this, dv);
   }
-  damage(d) { if (this.invulnerable) return; const h0 = this.health; this.health = Math.max(0, this.health - d); if (h0 > 0 && this.health <= 0) { this.engineOn = false; this.game.audio.playOneShot('engine_stall', { position: this.pos }); this.game.onVehicleWrecked?.(this); } }
+  damage(d) { if (this.invulnerable) return; const h0 = this.health; this.health = Math.max(0, this.health - d * (this.armourK ?? 1)); if (h0 > 0 && this.health <= 0) { this.engineOn = false; this.game.audio.playOneShot('engine_stall', { position: this.pos }); this.game.onVehicleWrecked?.(this); } }
   repair() { this.health = 1; this.dead = false; }
+  // Workshop parts fitted to this one car: engine 0 to 2 (quicker and a little faster), brakes, tyres (grip) and body bracing
+  // (takes less damage), each 0 or 1. Everything that depends on them is worked out again here.
+  tune(up) {
+    const S = this.spec, U = this.up = { engine: 0, brakes: 0, tyres: 0, armour: 0, ...(up || {}) }, V = 27.78, t100 = S.t100 / (1 + 0.15 * U.engine);
+    this.vmax = S.vmax / 3.6 * (1 + 0.06 * U.engine); const pw = 0.597 * V * V / t100 * this.mass; this.power = pw * 1.32; this.F0 = 2.05 * V / t100 * this.mass; this.cd = Math.max(0.05, (this.power / this.vmax - (0.1 + 0.006 * this.vmax) * this.mass) / (this.vmax * this.vmax));
+    this.brakeF = this.mass * 11.4 * S.brake * (1 + 0.22 * U.brakes); this.gripK = 1 + 0.1 * U.tyres; this.armourK = 1 - 0.45 * U.armour;
+  }
   flipUpright() { const t = this.body.translation(); this.teleport(t.x, t.z, this.heading, 0.5); }
 
   // ---- per-frame: visuals, lights, effects ----
