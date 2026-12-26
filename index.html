@@ -22,8 +22,16 @@
   <div id="ui"></div>
   <div id="boot-error"></div>
   <script>
-    window.addEventListener('error', function (e) { if (!window.__gtmBooted) { var el = document.getElementById('boot-error'); el.style.display = 'flex'; el.textContent = 'Grand Theft Meath could not start.\n\n' + (e.message || e.error) + '\n\nTry a recent desktop version of Chrome, Edge or Firefox with hardware acceleration switched on.'; } });
+    window.addEventListener('error', function (e) { if (!window.__gtmBooted) { var el = document.getElementById('boot-error'); el.style.display = 'flex'; el.textContent = 'Grand Theft Meath could not start.\n\n' + (e.message || e.error) + '\n\nTry a recent version of Chrome, Edge, Firefox or Safari. On a computer, hardware acceleration needs to be switched on.'; } });
   </script>
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+    // One file failing to arrive would leave a black page. Reload up to three times (files already fetched come from the browser's cache), then say so.
+    import('./src/main.js').then(function () { try { sessionStorage.removeItem('gtm.retry'); } catch (e) { /* no storage */ } }, function (err) {
+      var n = 3; try { n = +sessionStorage.getItem('gtm.retry') || 0; sessionStorage.setItem('gtm.retry', n + 1); } catch (e) { n = 3; }
+      var el = document.getElementById('boot-error'); el.style.display = 'flex';
+      if (n < 3) { el.textContent = 'A file did not arrive. Trying again…'; setTimeout(function () { location.reload(); }, 1500 * (n + 1)); }
+      else { try { sessionStorage.removeItem('gtm.retry'); } catch (e) { /* no storage */ } el.textContent = 'Grand Theft Meath could not start.\n\n' + (err && err.message || err) + '\n\nCheck the connection and reload the page.'; }
+    });
+  </script>
 </body>
 </html>
