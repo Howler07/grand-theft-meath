@@ -140,7 +140,7 @@ export class CameraRig {
   update(dt) {
     const g = this.game, I = g.input, p = g.player, s = g.settings; if (!p) return;
     if (this.cine) { const c = this.cine, k = this.cineOn ? 1 - Math.exp(-5 * dt) : 1; this.cineOn = true; this.cam.position.lerp(c.pos, k); (this.cineLook || (this.cineLook = new THREE.Vector3())).lerp(c.look, k); this.cam.lookAt(this.cineLook); if (Math.abs(this.fov - 42) > 0.05) { this.fov = damp(this.fov, 42, 6, dt); this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } this.cam.getWorldDirection(_v); this.lookX = _v.x; this.lookY = _v.y; this.lookZ = _v.z; return; } this.cineOn = false;
-    const sens = 0.0022 * s.mouseSensitivity * (p.aiming ? 0.6 : 1); const look = !g.inputBlocked && I.locked;
+    const sens = 0.0022 * s.mouseSensitivity * (p.aiming ? 0.6 : 1); const look = !g.inputBlocked && (I.locked || I.touch);
     if (look && (I.dx || I.dy)) { this.yaw = wrapAngle(this.yaw - I.dx * sens); this.pitch = clamp(this.pitch + I.dy * sens * (s.invertY ? 1 : -1), -1.25, 1.2); this.idle = 0; } else this.idle += dt;
     const v = p.vehicle && (p.state === 'driving') ? p.vehicle : null; this.vehBlend = damp(this.vehBlend, v ? 1 : 0, 6, dt); this.aimBlend = damp(this.aimBlend, p.aiming && !v ? 1 : 0, 14, dt);
     let want, tx, ty, tz, shoulder;

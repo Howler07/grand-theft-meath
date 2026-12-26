@@ -20,7 +20,7 @@ const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 const BRASS = lin('#b08d3c'), STEEL = lin('#8d9094'), DARK = lin('#1c1c1c'), STONE = lin('#b9b5aa'), POT = lin('#b5623c'), LEAD = lin('#4a4d52');
 
 export class Detail {
-  constructor(metres) { this.metres = metres; this.roofs = {}; this.boxes = []; this.segs = []; this.walls = {}; this.trim = new GeoBuf({ color: 3, uv: false }); this.fine = new GeoBuf({ color: 3, uv: false }); this.glass = new GeoBuf({ color: 4, lit: true }); this.signs = []; }
+  constructor(metres) { this.metres = metres; this.roofs = {}; this.boxes = []; this.segs = []; this.walls = {}; this.trim = new GeoBuf({ color: 3, uv: false }); this.fine = new GeoBuf({ color: 3, uv: false }); this.yard = new GeoBuf({ color: 3, uv: false });   /* yard: garden furniture, drawn only from close by */ this.glass = new GeoBuf({ color: 4, lit: true }); this.signs = []; }
   wall(k) { return this.walls[k] || (this.walls[k] = new GeoBuf({ color: 3 })); }
   roof(k) { return this.roofs[k] || (this.roofs[k] = new GeoBuf({ color: 3 })); }
   m(k) { return this.metres[k] || 2; }
@@ -384,10 +384,10 @@ export function buildExtras(D, list) {
       obox2(D, null, e.x, e.z, e.ang, e.hw - 0.02, e.hd - 0.02, e.y - 0.01, e.y, col(e.under || '#e9e9e6'), false, true);
       if (e.band) obox2(D, null, e.x, e.z, e.ang, e.hw + 0.01, e.hd + 0.01, e.y + 0.08, e.y + 0.2, col(e.band), false, false);
       const ux = Math.cos(e.ang), uz = Math.sin(e.ang); for (const [u, v] of e.cols || []) { const px = e.x + ux * u - uz * v, pz = e.z + uz * u + ux * v; obox2(D, null, px, pz, e.ang, 0.17, 0.17, 0, e.y, col(e.colC || '#e8e8e4'), false); D.boxes.push([px, pz, 0.2, 0.2, e.ang, e.y]); }
-    } else if (e.k === 'box') {
-      obox2(D, e.mat || null, e.x, e.z, e.ang || 0, e.hw, e.hd, e.y0 || 0, e.y1, e.mat && !e.c ? WHITE3 : col(e.c || '#888'), true, (e.y0 || 0) > 0.05); if (e.collide !== false && (e.y0 || 0) < 1) D.boxes.push([e.x, e.z, e.hw, e.hd, e.ang || 0, e.y1]);
+    } else if (e.k === 'box') {   // fine: a small thing, drawn only near the player and casting no shadow
+      obox2(e.fine === 2 ? (D._yard ||= Object.assign(Object.create(D), { trim: D.yard })) : e.fine ? (D._fine ||= Object.assign(Object.create(D), { trim: D.fine })) : D, e.mat || null, e.x, e.z, e.ang || 0, e.hw, e.hd, e.y0 || 0, e.y1, e.mat && !e.c ? WHITE3 : col(e.c || '#888'), true, (e.y0 || 0) > 0.05); if (e.collide !== false && (e.y0 || 0) < 1) D.boxes.push([e.x, e.z, e.hw, e.hd, e.ang || 0, e.y1]);
     } else if (e.k === 'post') {   // a round post: bollard, lamp column, flagpole. r = radius; top: 'dome' rounds the head off
-      const t = D.trim, n = e.n || 10, r = e.r || 0.15, y0 = e.y0 || 0, y1 = e.y1, c = col(e.c || '#e9e9e4'), dome = e.top === 'dome' ? r * 0.55 : e.top === 'point' ? r * 2.2 : 0;
+      const t = e.fine === 2 ? D.yard : e.fine ? D.fine : D.trim, n = e.n || 10, r = e.r || 0.15, y0 = e.y0 || 0, y1 = e.y1, c = col(e.c || '#e9e9e4'), dome = e.top === 'dome' ? r * 0.55 : e.top === 'point' ? r * 2.2 : 0;
       for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), i0 = t.n;
         t.v(e.x + c0 * r, y0, e.z + s0 * r, c0, 0, s0); t.v(e.x + c1 * r, y0, e.z + s1 * r, c1, 0, s1); t.v(e.x + c1 * r, y1, e.z + s1 * r, c1, 0, s1); t.v(e.x + c0 * r, y1, e.z + s0 * r, c0, 0, s0); for (let k = 0; k < 4; k++) t.c(c[0], c[1], c[2]); t.quad(i0, i0 + 3, i0 + 2, i0 + 1);
         const j0 = t.n, ny = dome ? 0.8 : 1, nh = dome ? 0.6 : 0; t.v(e.x + c0 * r, y1, e.z + s0 * r, c0 * nh, ny, s0 * nh); t.v(e.x + c1 * r, y1, e.z + s1 * r, c1 * nh, ny, s1 * nh); t.v(e.x, y1 + dome, e.z, 0, 1, 0); for (let k = 0; k < 3; k++) t.c(c[0], c[1], c[2]); t.tri(j0, j0 + 2, j0 + 1); }

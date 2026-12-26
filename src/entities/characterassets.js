@@ -2,6 +2,7 @@
 // baked by tools/blender/people_build.py. Geometry, materials, textures and clips are shared by every character on screen.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { IS_TOUCH } from '../core/device.js';
 
 const DIR = './assets/models/people/';
 // What each model looks like, so a requested look (role, sex, age, colours) can be matched to the closest one.
@@ -19,6 +20,10 @@ const CAST = [
   ['police_male_07', 'm', 'police', 0, '#1c1612', '#262a3c', 0], ['sports_male_04', 'm', 'jogger', 0, '#4a3323', '#20407a', 0], ['sports_female_02', 'f', 'jogger', 0, '#2b2320', '#9a9a9c', 0],
 ];
 
+// A phone gets a smaller crowd: one or two faces for every kind of person, half the download and half the memory.
+const PHONE_SKIP = new Set(['male_adult_05', 'male_adult_06', 'male_adult_08', 'male_adult_12', 'male_adult_13', 'male_adult_14', 'male_adult_17', 'male_adult_20',
+  'female_adult_02', 'female_adult_05', 'female_adult_08', 'female_adult_13', 'female_adult_14', 'female_adult_15', 'female_adult_17', 'business_female_02', 'sports_female_02']);
+
 export const people = { ready: false, avatars: new Map(), clips: { m: {}, f: {} }, bones: [], parent: [], index: {}, bind: { m: null, f: null } };
 const _c = new THREE.Color(); const rgb = h => { _c.set(h); return [Math.sqrt(_c.r), Math.sqrt(_c.g), Math.sqrt(_c.b)]; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -30,7 +35,7 @@ export function loadPeople(renderer, onProgress) {
 }
 async function load(renderer, onProgress) {
   const loader = new GLTFLoader(); let done = 0; const total = CAST.length + 1; const get = async f => { const g = await loader.loadAsync(DIR + f + '.glb'); onProgress?.(++done / total); return g; };
-  const [clipFile, ...files] = await Promise.all([get('clips'), ...CAST.map(async c => { try { return await get(c[0]); } catch (e) { if (c[2].startsWith('player')) throw e; console.warn('Missing character model', c[0], e); return null; } })]);
+  const [clipFile, ...files] = await Promise.all([get('clips'), ...CAST.map(async c => { if (IS_TOUCH && PHONE_SKIP.has(c[0])) { done++; return null; } try { return await get(c[0]); } catch (e) { if (c[2].startsWith('player')) throw e; console.warn('Missing character model', c[0], e); return null; } })]);
   const X = clipFile.scene.userData, names = people.bones = X.bones; names.forEach((n, i) => { people.index[n] = i; }); people.bind.m = X.bindM; people.bind.f = X.bindF;
   people.parent = names.map(n => { const o = clipFile.scene.getObjectByName(n); return people.index[o.parent?.name] ?? -1; });
   for (const a of clipFile.animations) {

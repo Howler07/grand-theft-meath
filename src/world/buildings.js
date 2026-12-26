@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { GeoBuf } from './geobuf.js';
 import { claimBuilding } from './landmarks.js';
 import { mulberry32, hash2, pick } from '../core/util.js';
+import { gardenKit } from './gardenkit.js';
+const NO_GARDENS = typeof location !== 'undefined' && /[?&]nogardens/.test(location.search);   // for measuring what the garden furniture costs
 import { Detail, wallFrame, buildWall, buildBlocks, buildExtras, gable3d, chimney3d, autoStyle, autoWall, wallFittings, lin as hexLin } from './facade3d.js';
 
 const FACADES = ['houseUpper', 'houseGround', 'brickUpper', 'brickGround', 'townUpper', 'shopGround', 'pubGround', 'officeUpper', 'officeGround', 'apartUpper', 'industrial', 'shedWall', 'churchWall', 'stoneUpper', 'stoneGround'];
@@ -255,6 +257,7 @@ export function* buildTileBuildingsSteps(td, ox, oz, rows, graph, nameGen, metre
     if (asBox) boxes.push([cx, cz, hw, hd, ang, h + 1.5]); else for (let i = 0; i < n; i++) { const j = (i + 1) % n; segs.push(X[i], Z[i], X[j], Z[j], h + 1.5); }
   }
   if (wd && wd.extras) { const T = wd.tile || 250; buildExtras(D, wd.extras.filter(e => { const x = e.pts ? e.pts[0][0] : e.x, z = e.pts ? e.pts[0][1] : e.z; return x >= ox && x < ox + T && z >= oz && z < oz + T; })); }
+  if (td.gk && !NO_GARDENS) { yield; gardenKit(D, td.gk); }   // what stands in the back gardens
   for (const s of D.signs) signs.push(s); for (const q of D.boxes) boxes.push(q); for (const v of D.segs) segs.push(v);
   return { walls, roofs, signs, boxes, segs, cyl, landmarks, photos, detail: D };
 }

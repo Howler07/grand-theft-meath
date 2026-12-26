@@ -133,7 +133,7 @@ export function installSystems(game) {
     { const cb = game.combat, first = fresh || !data; if (!cb.has('hurley')) cb.give('hurley', 0, true); if (!cb.has('sliotar')) cb.give('sliotar', 12, true); if (!cb.has('spudgun')) cb.give('spudgun', 0, true); if (first && !cb.has('pistol')) cb.give('pistol', 60, true); if (first) cb.select('hurley'); hintT = 5; hintN = game.profile.flags.wheel ? 0 : 3; }
     if (fresh) { const n = G.nearest(p.x, p.z, 80, e => e.cls <= 7 && e.len > 25); if (n) { const lp = {}; G.lanePoint(n.edge, 1, 0, Math.min(n.edge.len - 6, n.s + 9), lp); const v = game.vehicles.spawn('hatch', lp.x + lp.dz * (n.edge.width / 4 + 2.1), lp.z - lp.dx * (n.edge.width / 4 + 2.1), Math.atan2(lp.dx, lp.dz), { color: '#1f3a5f', owner: 'player', asleep: true }); v.in.handbrake = true; v.keep = true; v.loose = true; game.starterCar = v; } }
     if (data?.vehicle) { let v = null; try { v = game.vehicles.spawn(data.vehicle.key, p.x, p.z, p.facing, { color: data.vehicle.color, owner: 'player' }); } catch (e) { v = null; } if (v) { v.health = data.vehicle.health ?? 1; v.fuel = data.vehicle.fuel ?? 0.8; v.loose = true; p.enterVehicle(v, true); } }
-    game.missions.start(data, fresh && !game.params.has('nostory')); game.activities.start();
+    game.missions.start(data, fresh && !game.params.has('nostory') && !game.input.touch);   // no opening story on a phone: it is there to explore and drive game.activities.start();
     game.fuel.start(); game.interiors.start();
     for (const f of game.family) { const k = f.key, all = game.params.get('family'), want = all !== null ? all !== '0' : game.params.has(k) ? game.params.get(k) !== '0' : !!game.settings[k]; f.setActive(want); ui.setFamily?.(k, want); }
   };

@@ -1,5 +1,7 @@
 // Grand Theft Meath - bootstrap, game state machine and main loop.
 import './core/retryload.js';
+import { IS_TOUCH } from './core/device.js';
+import { TouchControls } from './ui/touch.js';
 import * as THREE from 'three';
 import './fx/shaderpatches.js';
 import { Pipeline } from './fx/pipeline.js';
@@ -29,6 +31,7 @@ import { installSystems } from './game/systems.js';
 class Game {
   constructor() {
     this.canvas = document.getElementById('game'); this.settings = loadSettings(); this.quality = QUALITY[this.settings.quality] || QUALITY.high;
+    if (IS_TOUCH) { this.settings = { ...applyPreset(this.settings, 'mobile'), trafficDensity: 0.5, pedestrianDensity: 0.6, dynamicResolution: true }; this.quality = QUALITY.mobile; }   // a phone gets the light settings whatever was saved
     this.params = new URLSearchParams(location.search);
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.info.autoReset = false;
@@ -36,6 +39,7 @@ class Game {
     this.clock = new THREE.Clock(); this.state = 'loading'; this.time = 0; this.frame = 0; this.fps = 60; this.inputBlocked = false; this.cheats = {};
     this.input = new Input(this.canvas); this.physics = new Physics(); this.audio = new AudioEngine();
     this.ui = new UI(document.getElementById('ui'), this.uiCallbacks()); this.ui.setSettings?.(this.settings);
+    if (IS_TOUCH) this.touch = new TouchControls(this);
     this.hud = { prompt: null }; this.blips = []; this.route = null; this.waypoint = null; this.area = ''; this.street = '';
     window.addEventListener('resize', () => this.resize()); window.game = this;
     this.input.onLockChange = locked => this.onLockChange(locked);
@@ -211,7 +215,7 @@ class Game {
     else if (this.state === 'paused') { if (this.ui.isMapOpen() && (this.mapDirty || this.frame % 20 === 0)) { this.drawMap(); this.mapDirty = false; } }
     const f = this.focus || this.camera.position; const sim = this.state !== 'paused';
     this.env.update(sim ? dt : 0, this.camera, f); const tWorld = performance.now(); this.world.update(f.x, f.z, dt, this.quality); const worldMs = performance.now() - tWorld; this.grass?.update(this.camera.position, sim ? dt : 0); this.fx.smoke.update(sim ? dt : 0, this.renderer.domElement.height); this.fx.sparks.update(sim ? dt : 0, this.renderer.domElement.height); this.glow?.update(dt);
-    this.composer.render(dt); this.input.endFrame();
+    this.touch?.update(); this.composer.render(dt); this.input.endFrame();
     // what a frame costs without the tile streaming, smoothed: the streamer fits its work into what is left of a 60th of a second
     this.busyMs = (this.busyMs ?? 8) + (Math.min(40, performance.now() - tFrame - worldMs) - (this.busyMs ?? 8)) * 0.2;
   }

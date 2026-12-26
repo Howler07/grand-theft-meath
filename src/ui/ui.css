@@ -428,3 +428,18 @@
   .g-cols { grid-template-columns: 1fr; }
   .g-legend { display: none; }
 }
+/* a phone held sideways, or any very short window: the type follows the height so that whole screens still fit */
+@media (max-height: 560px) {
+  .gtm { font-size: clamp(8px, 2.3vmin, 30px); }
+  .g-main-col { gap: 3vh; }
+}
+/* a phone held upright */
+@media (max-width: 560px) and (orientation: portrait) {
+  .gtm { font-size: clamp(9px, 2.6vmin, 30px); }
+  .g-cards { flex-direction: column; align-items: center; gap: 1em; }
+}
+/* touch: nothing to press on a keyboard, so the key hints go */
+.gtm.touch .g-hint, .gtm.touch .h-hint { display: none !important; }
+.gtm.touch .h-prompt kbd { display: none; }
+.gtm.touch .h-speedo { right: auto; left: 50%; bottom: auto; top: 1.5vmin; width: 19vmin; min-width: 10em; transform: translateX(-50%); }   /* the driving buttons sit where the dial was */
+.gtm.touch .h-speedo.show { transform: translateX(-50%); }

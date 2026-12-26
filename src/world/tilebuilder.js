@@ -86,7 +86,7 @@ export class TileBuilder {
     for (const k in B.photos) if (!B.photos[k].empty) { add(B.photos[k].build(), w.facadePhotoMaterial(+k), { cast: true }); yield; }
     // each of these is a merge of thousands of small pieces, so each gets a frame of its own
     { const D3 = B.detail; for (const k in D3.roofs) if (!D3.roofs[k].empty) { add(D3.roofs[k].build(), M[k] || M.slate, { cast: true }); yield; } for (const k in D3.walls) if (!D3.walls[k].empty) { add(D3.walls[k].build(), M[k] || M.renderWall, { cast: true }); yield; }
-      if (!D3.trim.empty) { add(D3.trim.build(), M.trim, { cast: true }); yield; } if (!D3.fine.empty) { add(D3.fine.build(), M.trim, { parent: near }); yield; } if (!D3.glass.empty) add(D3.glass.build(), M.glass3d, { recv: false, cast: true }); /* panes cast shadows: a building is not a lantern the sun shines straight through */ }
+      if (!D3.trim.empty) { add(D3.trim.build(), M.trim, { cast: true }); yield; } if (!D3.fine.empty) { add(D3.fine.build(), M.trim, { parent: near }); yield; } if (!D3.yard.empty) { const close = new THREE.Group(); close.matrixAutoUpdate = false; close.visible = false; group.add(close); tile.close = close; add(D3.yard.build(), M.trim, { parent: close }); yield; } if (!D3.glass.empty) add(D3.glass.build(), M.glass3d, { recv: false, cast: true }); /* panes cast shadows: a building is not a lantern the sun shines straight through */ }
     colSpec.boxes = B.boxes; colSpec.segs = B.segs; colSpec.cyl = B.cyl;
     yield;
     if (B.signs.length) this.signs(B.signs, near, tile);

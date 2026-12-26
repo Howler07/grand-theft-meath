@@ -14,7 +14,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.keys.clear(); this.buttons = [false, false, false]; } this.onLockChange?.(this.locked); });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
-  lock() { if (!this.locked) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } }
+  lock() { if (this.touch) return;   /* a phone has no pointer to lock: ui/touch.js feeds the look movement */ if (!this.locked) { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   down(code) { return this.enabled && this.keys.has(code); }
   pressed(code) { return this.enabled && this.justPressed.has(code); }
@@ -22,6 +22,7 @@ export class Input {
   mouseDown(b) { return this.enabled && this.buttons[b]; }
   mousePressed(b) { return this.enabled && this.btnPressed[b]; }
   mouseReleased(b) { return this.btnReleased[b]; }
-  axis(neg, pos) { return (this.down(pos) ? 1 : 0) - (this.down(neg) ? 1 : 0); }
+  // sx, sy: the touch thumb stick (ui/touch.js), right and up positive. It adds to the keys the game already asks for.
+  axis(neg, pos) { let v = (this.down(pos) ? 1 : 0) - (this.down(neg) ? 1 : 0); if (this.touch && this.enabled) { if (pos === 'KeyD' && neg === 'KeyA') v += this.sx; else if (pos === 'KeyA' && neg === 'KeyD') v -= this.sx; else if (pos === 'KeyW' && neg === 'KeyS') v += this.sy; } return v > 1 ? 1 : v < -1 ? -1 : v; }
   endFrame() { this.justPressed.clear(); this.justReleased.clear(); this.btnPressed[0] = this.btnPressed[1] = this.btnPressed[2] = false; this.btnReleased[0] = this.btnReleased[1] = this.btnReleased[2] = false; this.dx = 0; this.dy = 0; this.wheel = 0; }
 }

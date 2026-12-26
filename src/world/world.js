@@ -139,7 +139,7 @@ export class World {
     if (!t.group) return; this.scene.remove(t.group);
     t.group.traverse(o => { if (o.geometry && o.geometry !== this.poolGeo && o.geometry !== this.lensGeo && !o.isInstancedMesh) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
     for (const tex of t.ownTextures || []) tex.dispose(); for (const m of t.ownMaterials || []) m.dispose();
-    t.group = null; t.near = null; t.nearSeen = false; t.treeLod = null; t.lensMesh = null; t.ownTextures = t.ownMaterials = null; this.built.delete(t); this.removePhysics(t); t.col = null;
+    t.group = null; t.near = null; t.close = null; t.nearSeen = false; t.treeLod = null; t.lensMesh = null; t.ownTextures = t.ownMaterials = null; this.built.delete(t); this.removePhysics(t); t.col = null;
   }
 
   // Static collision for a tile: rectangular buildings as boxes, everything else in one triangle mesh; footpaths as a drivable mesh.
@@ -188,6 +188,7 @@ export class World {
       // The close-up layer (fine facade detail, signs, leaf cards) is never drawn while its tile is far off, so none of it has reached the graphics
       // card when the tile comes into range: shown all at once that was megabytes in one frame. Its first showing is spread over a few frames.
       if (t.near) { const want = d < q.propDist + half; if (want && !t.nearSeen && !t.hold) { t.nearSeen = true; if (d > 200) this.stagger(t.near, 600); } t.near.visible = want; }
+      if (t.close) t.close.visible = !t.hold && d < Math.min(q.propDist, 95) + half;   // garden furniture: behind the houses, and small
       if (t.treeLod) this.updateTrees(t.treeLod, px, pz, q.treeLodDist * 0.6);
       if (d < 330) { if (!t.body) { if (!this._physThisFrame) { this.ensurePhysics(t); this._physThisFrame = true; } } } else if (d > 470 && t.body) this.removePhysics(t);
       if (doSig && d < 420) this.applySignals(t, false);
